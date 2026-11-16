@@ -18,6 +18,7 @@ class ScreenEnv(gym.Env):
                  rule_set=sel.RULES_V1):
         """ds.X must already be standardised (see data.standardized_dataset)."""
         self.readout = readout
+        self.readout_names = [readout]
         self.gene_idx = np.asarray(gene_idx)
         self.core = ScreenCore(ds.X, ds.y[readout], pool, T, B, members, lam)
         self.obs_stats, self.rule_set = obs_stats, rule_set
@@ -45,11 +46,14 @@ class ScreenEnv(gym.Env):
         return [self._batch(a) for a in range(len(self.rule_set))]
 
     def step(self, action):
+        return self.step_batch(self._batch(int(action)), rule=sel.RULE_NAMES[int(action)])
+
+    def step_batch(self, pick: np.ndarray, rule: str = "custom"):
+        """Apply an explicit batch of gene indices (used by rules that are not in the discrete action set)."""
         c = self.core
-        pick = self._batch(int(action))
-        new = c.apply_batch(pick)
+        new = c.apply_batch(np.asarray(pick))
         reward = float(new[0] / c.n_hits[0])
         obs = self._obs()
         info = {"new_hits": float(new[0]), "cum_found": float(c.found[0]), "batch_hit_rate": float(c.last_hits[0]),
-                "rule": sel.RULE_NAMES[int(action)], "raw_obs": self.raw_obs}
+                "rule": rule, "raw_obs": self.raw_obs}
         return obs, reward, c.done, False, info
