@@ -89,4 +89,5 @@ def test_episode_speed(split_ds):
         t = time.perf_counter()
         _run(env, [3] * 10, 5 + k)
         best = min(best, time.perf_counter() - t)
-    assert best < 0.15, best
+    limit = float(__import__('os').environ.get('L2S_SPEED_LIMIT', 0.15))  # laptop target; Grace login nodes are slower
+    assert best < limit, best
