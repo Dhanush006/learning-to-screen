@@ -46,7 +46,7 @@ def fig_core_bars(results_root="results", out_dir="report/figures", exps=EXPS_DE
             ax.axvline(float(base.iloc[0]), color="k", ls=":", lw=1)
         ax.set_title(f"{'IFN-γ' if r == 'ifng' else 'IL-2'} (held-out genes)")
         ax.set_xlabel("fraction of all hits found by the chosen batches")
-    fig.text(0.5, -0.02, "blue = learned (mean ± SE over seeds); grey = fixed rule (mean ± SE over 100 test pools); dotted = random",
+    fig.text(0.5, -0.02, "blue = learned (mean ± SE over seeds); grey = fixed rule (mean ± SE over the test pools); dotted = random",
              ha="center", fontsize=8)
     fig.tight_layout()
     p = out / "fig_core_bars.pdf"
