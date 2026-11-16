@@ -20,6 +20,14 @@ def build_agent(method: str, env, cfg: dict, seed: int):
         from l2s.agents.dqn import DQN
 
         return DQN(env, cfg, rng)
+    if method == "bc":
+        from l2s.agents.bc import BCAgent
+
+        return BCAgent(env, cfg, seed)
+    if method == "bc_ppo":
+        from l2s.agents.bc import BCPPOAgent
+
+        return BCPPOAgent(env, cfg, seed)
     if method in ("ppo", "a2c", "sac"):
         from l2s.agents.sb3 import SB3Agent
 
@@ -30,7 +38,9 @@ def build_agent(method: str, env, cfg: dict, seed: int):
 def train_agent(method: str, env, cfg: dict, seed: int, out: Path):
     """Train, save the policy into `out`, return (greedy policy, train log)."""
     agent = build_agent(method, env, cfg, seed)
-    if hasattr(agent, "train_total"):  # Stable-Baselines3 agents train by environment steps
+    if hasattr(agent, "train_all"):  # behaviour cloning: fixed dataset, no environment steps
+        log = agent.train_all()
+    elif hasattr(agent, "train_total"):  # Stable-Baselines3 agents train by environment steps
         log = agent.train_total(cfg["train"]["timesteps"])
     else:
         log = [agent.train_episode() for _ in range(cfg["train"]["episodes"])]

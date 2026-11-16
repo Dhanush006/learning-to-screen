@@ -10,7 +10,7 @@ so they get seed 0 only. `rule:a-b` expands to rule indices a..b.
 import argparse
 import itertools
 
-NO_SEED = {"random", "rule", "most_uncertain", "kmeans", "bandit", "rule_v2", "random_v2"}
+NO_SEED = {"random", "rule", "most_uncertain", "kmeans", "bandit", "rule_v2", "random_v2", "oracle"}
 
 
 def span(s: str) -> list[int]:

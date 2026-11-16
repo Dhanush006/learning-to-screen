@@ -50,3 +50,38 @@ def test_dqn_trains_acts_and_roundtrips(split_ds, tmp_path):
     ag2 = DQN(env, cfg, np.random.default_rng(1))
     ag2.load(tmp_path / "p.pkl")
     assert ag2.act(obs) == a
+
+
+def test_bc_init_matches_ppo(split_ds):
+    import torch
+
+    from l2s.agents.bc import fit_bc, init_ppo_from_bc
+    from l2s.agents.sb3 import SB3Agent
+
+    ds, tr, te = split_ds
+    env = ScreenEnv(ds, tr, "ifng", pool=800, T=10, B=16)
+    r = np.random.default_rng(0)
+    O = r.normal(size=(400, 12)).astype(np.float32)
+    A = (O[:, 0] > 0).astype(np.int64) * 3
+    net, log, maj = fit_bc(O, A, 6, epochs=5)
+    cfg = {"train": {"seed": 0}, "agent": {"n_steps": 64, "batch_size": 32, "hidden": [64, 64]}}
+    ag = SB3Agent(env, cfg, "ppo", 0)
+    init_ppo_from_bc(ag.model, net)
+    X = r.normal(size=(100, 12)).astype(np.float32)
+    with torch.no_grad():
+        bc_a = net(torch.as_tensor(X)).argmax(1).numpy()
+    ppo_a = np.array([ag.model.predict(x, deterministic=True)[0] for x in X])
+    assert (bc_a == ppo_a).all()
+
+
+def test_oracle_beats_every_rule_on_a_pool(split_ds):
+    from l2s import evaluation as ev
+    from l2s.policies.oracle import HindsightOracle
+    from l2s.policies.rules import FixedRulePolicy
+
+    ds, tr, te = split_ds
+    f = lambda: ScreenEnv(ds, te, "ifng", pool=800, T=10, B=16)
+    seeds = ev.make_pool_seeds("test", 3)
+    o = ev.episode_returns(ev.evaluate(HindsightOracle(), f, seeds)).mean()
+    best = max(ev.episode_returns(ev.evaluate(FixedRulePolicy(a), f, seeds)).mean() for a in range(6))
+    assert o >= best - 1e-9

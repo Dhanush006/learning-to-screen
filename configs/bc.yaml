@@ -1,0 +1,2 @@
+method: bc
+agent: {n_demos: 2000, epochs: 50, lr: 1.0e-3, hidden: [64, 64]}

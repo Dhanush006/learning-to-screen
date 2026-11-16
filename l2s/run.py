@@ -119,6 +119,10 @@ def make_policy(cfg: dict, factory_train, seed: int):
     empty = pd.DataFrame(columns=EMPTY_LOG)
     if m == "random":
         return (RandomBatchPolicy() if cfg["env"].get("version", 1) == 2 else FixedRulePolicy(0)), empty
+    if m == "oracle":
+        from l2s.policies.oracle import HindsightOracle
+
+        return HindsightOracle(), empty
     if m == "rule_v2":
         a = cfg["agent"]
         return FixedV2Policy(a["beta"], a["div"], a["w_sel"], cfg["env"]["beta_max"], cfg["env"]["div_max"]), empty
