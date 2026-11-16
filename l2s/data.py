@@ -96,6 +96,12 @@ def signal_check(ds: Dataset, split_idx: tuple[np.ndarray, np.ndarray]) -> dict:
     return res
 
 
+def standardized_dataset(ds: Dataset, train_idx: np.ndarray) -> Dataset:
+    """Copy of ds whose features are z-scored with statistics from the training genes only."""
+    Xs, _, _ = standardize(ds.X, train_idx)
+    return Dataset(X=Xs, y=ds.y, genes=ds.genes)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
     if cmd == "build":
