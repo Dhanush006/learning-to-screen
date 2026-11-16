@@ -1,0 +1,38 @@
+"""Build agents by method name, train them, and reload saved policies (for transfer)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+POLICY_FILE = "policy.pkl"
+
+
+def build_agent(method: str, env, cfg: dict, seed: int):
+    rng = np.random.default_rng(seed)
+    if method in ("tabq", "sarsa"):
+        from l2s.agents.tabular import TabularQ
+
+        return TabularQ(env, cfg, rng, on_policy=(method == "sarsa"))
+    raise NotImplementedError(f"agent {method!r} is not implemented yet")
+
+
+def train_agent(method: str, env, cfg: dict, seed: int, out: Path):
+    """Train, save the policy into `out`, return (greedy policy, train log)."""
+    agent = build_agent(method, env, cfg, seed)
+    log = [agent.train_episode() for _ in range(cfg["train"]["episodes"])]
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    agent.save(out / POLICY_FILE)
+    return agent.greedy_policy(), pd.DataFrame(log)
+
+
+def load_policy(run_dir: Path, env):
+    """Rebuild the greedy policy of a finished run on a (possibly different-readout) env."""
+    run_dir = Path(run_dir)
+    cfg = json.loads((run_dir / "config.json").read_text())
+    agent = build_agent(cfg["method"], env, cfg, int(cfg["train"]["seed"]))
+    agent.load(run_dir / POLICY_FILE)
+    return agent.greedy_policy()

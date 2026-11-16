@@ -1,0 +1,3 @@
+method: tabq
+train: {episodes: 3000}
+agent: {scheme: rich, gamma: 1.0, alpha: null, alpha_min: 0.05}

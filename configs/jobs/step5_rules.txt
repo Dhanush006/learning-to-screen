@@ -1,0 +1,18 @@
+--config configs/rules.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/rule-0/ifng/seed0 --set agent.rule=0
+--config configs/rules.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/rule-0/il2/seed0 --set agent.rule=0
+--config configs/rules.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/rule-1/ifng/seed0 --set agent.rule=1
+--config configs/rules.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/rule-1/il2/seed0 --set agent.rule=1
+--config configs/rules.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/rule-2/ifng/seed0 --set agent.rule=2
+--config configs/rules.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/rule-2/il2/seed0 --set agent.rule=2
+--config configs/rules.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/rule-3/ifng/seed0 --set agent.rule=3
+--config configs/rules.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/rule-3/il2/seed0 --set agent.rule=3
+--config configs/rules.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/rule-4/ifng/seed0 --set agent.rule=4
+--config configs/rules.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/rule-4/il2/seed0 --set agent.rule=4
+--config configs/rules.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/rule-5/ifng/seed0 --set agent.rule=5
+--config configs/rules.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/rule-5/il2/seed0 --set agent.rule=5
+--config configs/most_uncertain.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/most_uncertain/ifng/seed0
+--config configs/most_uncertain.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/most_uncertain/il2/seed0
+--config configs/kmeans.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/kmeans/ifng/seed0
+--config configs/kmeans.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/kmeans/il2/seed0
+--config configs/bandit.yaml --seed 0 --readout ifng --out /scratch/user/dshekar/l2s/results/step5/bandit/ifng/seed0
+--config configs/bandit.yaml --seed 0 --readout il2 --out /scratch/user/dshekar/l2s/results/step5/bandit/il2/seed0

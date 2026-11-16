@@ -63,7 +63,12 @@ def seed_everything(seed: int) -> None:
 
 
 def variant_name(cfg: dict) -> str:
-    return f"rule-{cfg['agent']['rule']}" if cfg["method"] == "rule" else cfg["method"]
+    m, a = cfg["method"], cfg["agent"]
+    if m == "rule":
+        return f"rule-{a['rule']}"
+    if m in ("tabq", "sarsa") and a.get("scheme", "proto") != "proto":
+        return f"{m}-{a['scheme']}"
+    return m
 
 
 def build(cfg: dict):
@@ -115,7 +120,9 @@ def make_policy(cfg: dict, factory_train, seed: int):
                     G += r
                 log.append({"episode": ep, "return": G})
         return pol, pd.DataFrame(log, columns=EMPTY_LOG)
-    raise NotImplementedError(f"method {m!r} is not implemented yet")
+    from l2s.agents.factory import train_agent  # learned methods
+
+    return train_agent(m, factory_train(), cfg, seed, Path(cfg["out"]["dir"]))
 
 
 def main(argv=None) -> dict:
@@ -132,7 +139,12 @@ def main(argv=None) -> dict:
     seed_everything(a.seed)
     _, tr, te, factory = build(cfg)
     t0 = time.perf_counter()
-    policy, train_log = make_policy(cfg, factory(tr), a.seed)
+    if a.policy_from:  # transfer: reuse a trained policy, no training
+        from l2s.agents.factory import load_policy
+
+        policy, train_log = load_policy(Path(a.policy_from), factory(tr)()), pd.DataFrame(columns=EMPTY_LOG)
+    else:
+        policy, train_log = make_policy(cfg, factory(tr), a.seed)
     train_time = time.perf_counter() - t0
 
     e = cfg["eval"]
