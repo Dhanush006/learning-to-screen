@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "l2s"
+version = "0.1.0"
+description = "Learning to Screen: RL acquisition policies for budgeted CRISPR screens"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy", "pandas", "scipy", "scikit-learn", "gymnasium>=1.0", "torch",
+  "stable-baselines3>=2.4", "pyyaml", "matplotlib", "pytest",
+]
+
+[tool.setuptools.packages.find]
+include = ["l2s*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
