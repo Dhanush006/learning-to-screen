@@ -1,0 +1,4 @@
+method: dqn
+train: {episodes: 5000}
+agent: {gamma: 1.0, lr: 1.0e-3, buffer: 50000, batch: 64, target_every: 1000, learning_starts: 500,
+        double: true, hidden: [64, 64], reward_scale: 100.0}

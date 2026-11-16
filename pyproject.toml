@@ -9,7 +9,7 @@ description = "Learning to Screen: RL acquisition policies for budgeted CRISPR s
 requires-python = ">=3.11"
 dependencies = [
   "numpy", "pandas", "scipy", "scikit-learn", "gymnasium>=1.0", "torch",
-  "stable-baselines3>=2.4", "pyyaml", "matplotlib", "pytest",
+  "stable-baselines3>=2.4", "pyyaml", "matplotlib", "pytest", "tabulate",
 ]
 
 [tool.setuptools.packages.find]

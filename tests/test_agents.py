@@ -32,3 +32,21 @@ def test_tabular_trains_and_acts(split_ds, on_policy):
     pol = ag.greedy_policy()
     env.reset(seed=1)
     assert pol.act(None, env) in range(6)
+
+
+def test_dqn_trains_acts_and_roundtrips(split_ds, tmp_path):
+    from l2s.agents.dqn import DQN
+
+    ds, tr, te = split_ds
+    env = ScreenEnv(ds, tr, "ifng", pool=800, T=10, B=16)
+    cfg = {**CFG, "agent": {"learning_starts": 20, "batch": 16, "target_every": 10, "hidden": [16, 16]}}
+    ag = DQN(env, cfg, np.random.default_rng(0))
+    logs = [ag.train_episode() for _ in range(4)]
+    assert all(0 <= l["return"] <= 1 for l in logs) and np.isfinite(logs[-1]["loss"])
+    obs, _ = env.reset(seed=3)
+    a = ag.greedy_policy().act(obs, env)
+    assert a in range(6)
+    ag.save(tmp_path / "p.pkl")
+    ag2 = DQN(env, cfg, np.random.default_rng(1))
+    ag2.load(tmp_path / "p.pkl")
+    assert ag2.act(obs) == a

@@ -16,6 +16,10 @@ def build_agent(method: str, env, cfg: dict, seed: int):
         from l2s.agents.tabular import TabularQ
 
         return TabularQ(env, cfg, rng, on_policy=(method == "sarsa"))
+    if method == "dqn":
+        from l2s.agents.dqn import DQN
+
+        return DQN(env, cfg, rng)
     raise NotImplementedError(f"agent {method!r} is not implemented yet")
 
 
