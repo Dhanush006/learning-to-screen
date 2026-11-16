@@ -133,3 +133,41 @@ def fig_tradeoff(results_root="results", out_dir="report/figures", exps=("core_v
     fig.savefig(p, bbox_inches="tight")
     plt.close(fig)
     return p
+
+
+def fig_transfer(results_root="results", out_dir="report/figures", src_exp="core_both", methods=("dqn", "tabq")) -> Path:
+    """Grouped bars: policy trained on the same readout vs. transferred from the other readout (mean ± SE, 10 seeds)."""
+    import json
+
+    root = Path(results_root)
+    rows = []
+    for m in methods:
+        for dst, src in (("ifng", "il2"), ("il2", "ifng")):
+            for kind, pattern in (("trained on same readout", f"{src_exp}/{m}/{dst}/seed*"),
+                                  ("transferred", f"transfer/{m}/{src}_to_{dst}/seed*")):
+                v = [json.loads((p / "summary.json").read_text())["return_mean"] for p in root.glob(pattern)]
+                if v:
+                    rows.append({"method": m, "readout": dst, "kind": kind, "mean": np.mean(v),
+                                 "se": np.std(v, ddof=1) / np.sqrt(len(v)), "n": len(v)})
+    df = pd.DataFrame(rows)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out / "transfer.csv", index=False)
+    fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.6))
+    for ax, r in zip(axes, ("ifng", "il2")):
+        d = df[df.readout == r]
+        x = np.arange(len(methods))
+        for k, (kind, col) in enumerate((("trained on same readout", ACCENT), ("transferred", GREY))):
+            dk = d[d.kind == kind].set_index("method").reindex(list(methods))
+            ax.bar(x + (k - 0.5) * 0.38, dk["mean"], 0.38, yerr=dk["se"], color=col, capsize=3, label=kind)
+        ax.set_xticks(x, [_label(m) for m in methods])
+        ax.set_title(f"tested on {'IFN-γ' if r == 'ifng' else 'IL-2'}")
+        ax.set_ylabel("fraction of hits found")
+        lo = d["mean"].min()
+        ax.set_ylim(lo - 0.02, d["mean"].max() + 0.01)
+    axes[0].legend(fontsize=7, loc="lower left")
+    fig.tight_layout()
+    p = out / "fig_transfer.pdf"
+    fig.savefig(p, bbox_inches="tight")
+    plt.close(fig)
+    return p
