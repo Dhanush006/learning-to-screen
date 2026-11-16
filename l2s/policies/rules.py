@@ -59,6 +59,17 @@ class FixedV2Policy:
         return np.array([2 * self.beta / self.beta_max - 1, 2 * self.div / self.div_max - 1, 2 * w - 1], np.float32)
 
 
+class RandomBatchPolicy:
+    """Uniformly random batch, using the environment's per-round selection generator (paired across methods)."""
+    returns_batch = True
+
+    def reset(self) -> None: ...
+
+    def act(self, obs, env):
+        c = env.core
+        return sel.select_random(c.untested, c.B, c.select_rng())
+
+
 class CallablePolicy:
     """Adapter: wraps fn(obs, env) -> action (used for learned agents)."""
     returns_batch = False

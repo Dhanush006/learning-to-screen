@@ -96,3 +96,40 @@ def fig_curves(results_root="results", out_dir="report/figures", exps=EXPS_DEFAU
     fig.savefig(p, bbox_inches="tight")
     plt.close(fig)
     return p
+
+
+def fig_tradeoff(results_root="results", out_dir="report/figures", exps=("core_v2",), variants=None) -> Path:
+    """IFN-γ hits found vs IL-2 hits found as the task weight w changes (each point: one w, mean ± SE)."""
+    import json
+
+    df = _load(results_root, exps)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(5.4, 4.6))
+    rows = []
+    for v, g in df.groupby("variant"):
+        if variants and v not in variants:
+            continue
+        tabs = [json.loads((Path(p) / "summary.json").read_text())["tradeoff"] for p in g.path]
+        ws = sorted(tabs[0])
+        xi = np.array([[t[w]["il2"] for w in ws] for t in tabs])
+        yi = np.array([[t[w]["ifng"] for w in ws] for t in tabs])
+        if len(tabs) > 1:
+            xs, ys = xi.std(0, ddof=1) / np.sqrt(len(tabs)), yi.std(0, ddof=1) / np.sqrt(len(tabs))
+        else:
+            xs = np.array([tabs[0][w]["il2_se"] for w in ws]); ys = np.array([tabs[0][w]["ifng_se"] for w in ws])
+        learned = g.method.iloc[0] in ag.LEARNED
+        ax.errorbar(xi.mean(0), yi.mean(0), xerr=xs, yerr=ys, marker="o", ms=4, capsize=2, lw=2 if learned else 1,
+                    color=ACCENT if learned else None, label=_label(v))
+        rows += [{"variant": v, "w_task": float(w), "il2": a, "ifng": b, "il2_se": c, "ifng_se": d}
+                 for w, a, b, c, d in zip(ws, xi.mean(0), yi.mean(0), xs, ys)]
+    ax.set_xlabel("IL-2 hits found (fraction)")
+    ax.set_ylabel("IFN-γ hits found (fraction)")
+    ax.set_title("Two-readout trade-off (w = weight on IFN-γ)")
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    pd.DataFrame(rows).to_csv(out / "tradeoff.csv", index=False)
+    p = out / "fig_tradeoff.pdf"
+    fig.savefig(p, bbox_inches="tight")
+    plt.close(fig)
+    return p

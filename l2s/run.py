@@ -16,10 +16,11 @@ import yaml
 
 from l2s import data, evaluation as ev
 from l2s.envs.features import ObsStats, calibrate_obs
+from l2s.envs.multi_env import MultiReadoutScreenEnv
 from l2s.envs.screen_env import ScreenEnv
 from l2s.logging_utils import write_run
 from l2s.policies.bandit import ThompsonRuleBandit
-from l2s.policies.rules import FixedRulePolicy, KMeansPolicy, MostUncertainPolicy
+from l2s.policies.rules import FixedRulePolicy, FixedV2Policy, KMeansPolicy, MostUncertainPolicy, RandomBatchPolicy
 
 ROOT = Path(__file__).resolve().parent.parent
 EMPTY_LOG = ["episode", "return"]
@@ -68,6 +69,10 @@ def variant_name(cfg: dict) -> str:
         return f"rule-{a['rule']}"
     if m in ("tabq", "sarsa") and a.get("scheme", "proto") != "proto":
         return f"{m}-{a['scheme']}"
+    if m == "rule_v2":
+        return f"rule_v2-b{a['beta']}-d{a['div']}-w{a['w_sel']}"
+    if cfg["env"].get("version", 1) == 2 and m == "random":
+        return "random_v2"
     return m
 
 
@@ -81,18 +86,28 @@ def build(cfg: dict):
     tr, te = data.split(len(ds.genes), cfg["data"]["test_frac"], cfg["data"]["split_seed"])
     dss = data.standardized_dataset(ds, tr)
     kw = dict(pool=c["pool"], T=c["T"], B=c["B"], members=c["members"], lam=c["lam"])
+    v2 = c.get("version", 1) == 2
+    if v2:
+        cfg["data"]["obs_stats"] = cfg["data"]["obs_stats"].replace("_v1.npz", "_v2.npz")
+        kw.update(beta_max=c["beta_max"], div_max=c["div_max"])
+
+    def make_env(idx, readout=None, w_task=None, stats=None):
+        if v2:
+            return MultiReadoutScreenEnv(dss, idx, tuple(c["readouts"]), c["w_task"] if w_task is None else w_task,
+                                         obs_stats=stats, **kw)
+        return ScreenEnv(dss, idx, readout or c["readout"], obs_stats=stats, **kw)
 
     stats_path = ROOT / cfg["data"]["obs_stats"]
     if stats_path.exists():
         stats = ObsStats.load(stats_path)
     else:  # calibrate once on train genes with a random policy; identical for every method and readout
-        stats = calibrate_obs(lambda: ScreenEnv(dss, tr, "ifng", **kw))
+        stats = calibrate_obs(lambda: make_env(tr, "ifng"))
         tmp = stats_path.with_name(f"{stats_path.stem}.{os.getpid()}.tmp.npz")
         stats.save(tmp)
         os.replace(tmp, stats_path)
 
-    def factory(idx, readout=None):
-        return lambda: ScreenEnv(dss, idx, readout or c["readout"], obs_stats=stats, **kw)
+    def factory(idx, readout=None, w_task=None):
+        return lambda: make_env(idx, readout, w_task, stats)
 
     return dss, tr, te, factory
 
@@ -101,7 +116,10 @@ def make_policy(cfg: dict, factory_train, seed: int):
     m = cfg["method"]
     empty = pd.DataFrame(columns=EMPTY_LOG)
     if m == "random":
-        return FixedRulePolicy(0), empty
+        return (RandomBatchPolicy() if cfg["env"].get("version", 1) == 2 else FixedRulePolicy(0)), empty
+    if m == "rule_v2":
+        a = cfg["agent"]
+        return FixedV2Policy(a["beta"], a["div"], a["w_sel"], cfg["env"]["beta_max"], cfg["env"]["div_max"]), empty
     if m == "rule":
         return FixedRulePolicy(cfg["agent"]["rule"]), empty
     if m == "most_uncertain":
@@ -152,14 +170,26 @@ def main(argv=None) -> dict:
     train_time = time.perf_counter() - t0
 
     e = cfg["eval"]
-    test_df = ev.evaluate(policy, factory(te), ev.make_pool_seeds("test", e["n_test_pools"]), "test")
+    v2 = cfg["env"].get("version", 1) == 2
+    grid = e.get("w_grid", [0.0, 0.25, 0.5, 0.75, 1.0]) if v2 else [None]
+
+    def run_eval(idx, kind, n):
+        return pd.concat([ev.evaluate(policy, factory(idx, w_task=w), ev.make_pool_seeds(kind, n), kind) for w in grid],
+                         ignore_index=True)
+
+    test_df = run_eval(te, "test", e["n_test_pools"])
     summary = ev.summarize(test_df)
+    if v2:
+        summary["tradeoff"] = ev.tradeoff_table(test_df)
     frames = [test_df]
     if e["val"]:
-        val_df = ev.evaluate(policy, factory(tr), ev.make_pool_seeds("val", e["n_val_pools"]), "val")
+        val_df = run_eval(tr, "val", e["n_val_pools"])
         summary["val"] = ev.summarize(val_df)
+        if v2:
+            summary["val"]["tradeoff"] = ev.tradeoff_table(val_df)
         frames.append(val_df)
-    summary.update(method=cfg["method"], variant=variant_name(cfg), readout=cfg["env"]["readout"],
+    summary.update(method=cfg["method"], variant=variant_name(cfg),
+                   readout="+".join(cfg["env"]["readouts"]) if v2 else cfg["env"]["readout"],
                    seed=a.seed, train_time_s=train_time)
     write_run(Path(a.out), copy.deepcopy(cfg), train_log, pd.concat(frames, ignore_index=True), summary)
     print(f"{summary['variant']:<16} {summary['readout']:<5} seed={a.seed} return={summary['return_mean']:.4f} "

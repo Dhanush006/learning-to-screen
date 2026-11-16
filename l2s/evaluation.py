@@ -49,7 +49,7 @@ def bootstrap_se(x, n_boot: int = 2000, seed: int = 0) -> float:
 
 def episode_returns(df: pd.DataFrame) -> pd.Series:
     """Hits found by the chosen batches (initial random batch excluded), as a fraction of all hits."""
-    return df.groupby("pool_seed")["reward"].sum()
+    return df.groupby(["pool_seed", "w_task"], dropna=False)["reward"].sum()
 
 
 def summarize(df: pd.DataFrame) -> dict:
@@ -64,6 +64,22 @@ def summarize(df: pd.DataFrame) -> dict:
         "per_readout_found": {c[len("cum_found_"):]: float(df[df.t == df.t.max()][c].mean()) for c in cf},
         "n_pools": int(len(ret)),
     }
+
+
+def tradeoff_table(df: pd.DataFrame) -> dict:
+    """Per w_task: mean task return and hits found per readout by the chosen batches (initial batch excluded)."""
+    cf = [c for c in df.columns if c.startswith("cum_found_")]
+    out = {}
+    for w, g in df.groupby("w_task"):
+        first = g[g.t == 0].set_index("pool_seed")
+        last = g[g.t == g.t.max()].set_index("pool_seed")
+        row = {"return": float(g.groupby("pool_seed").reward.sum().mean()), "n_pools": int(len(first))}
+        for c in cf:
+            d = last[c] - first[c]
+            row[c[len("cum_found_"):]] = float(d.mean())
+            row[c[len("cum_found_"):] + "_se"] = float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else 0.0
+        out[f"{w:.2f}"] = row
+    return out
 
 
 def paired_diff(df_a: pd.DataFrame, df_b: pd.DataFrame, n_boot: int = 2000, seed: int = 0) -> dict:

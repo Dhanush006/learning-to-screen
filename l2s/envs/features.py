@@ -80,3 +80,14 @@ def _sample(env, rng):
     if hasattr(sp, "n"):
         return int(rng.integers(sp.n))
     return rng.uniform(sp.low, sp.high).astype(np.float32)
+
+
+def featurize_v2(c: ScreenCore, w_task: float) -> np.ndarray:
+    """17 features: the 12 v1 features of readout 0 (IFN-γ), then w_task, corr(μ_ifng, μ_il2) on untested genes,
+    found fraction per readout, and the last-batch hit rate of readout 1 (IL-2)."""
+    base = featurize_v1(c, 0)
+    m = c.untested
+    a, b = c.mu[m, 0], c.mu[m, 1]
+    corr = float(np.corrcoef(a, b)[0, 1]) if a.std() > 0 and b.std() > 0 else 0.0
+    extra = [w_task, corr, c.found[0] / c.n_hits[0], c.found[1] / c.n_hits[1], min(c.last_hits[1] / 0.25, 1.0)]
+    return np.concatenate([base, np.array(extra, dtype=np.float32)]).astype(np.float32)
