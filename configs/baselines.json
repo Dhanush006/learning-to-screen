@@ -1,0 +1,10 @@
+{
+  "_note": "Best fixed rule per readout, chosen on VALIDATION pools in the Step 7b gate (features=both, lam=3000). Never chosen on test.",
+  "best_rule": {
+    "ifng": "rule-1",
+    "il2": "rule-4"
+  },
+  "random": "rule-0",
+  "best_rule_v2": "rule_v2-b2-d1-w0.5",
+  "_note_v2": "v2 baseline chosen on validation over beta{0,.5,1,2,4} x div{0,.5,1} x w_sel{task,0.5} (30 settings)."
+}

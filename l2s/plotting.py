@@ -17,7 +17,7 @@ LABELS = {"rule-0": "random", "rule-1": "greedy (β=0)", "rule-2": "UCB β=0.5",
           "rule-4": "UCB β=2", "rule-5": "UCB β=4", "most_uncertain": "most uncertain", "kmeans": "k-means diversity",
           "bandit": "Thompson bandit", "tabq": "tabular Q", "sarsa": "SARSA", "tabq-rich": "tabular Q (rich)",
           "dqn": "DQN", "ppo": "PPO", "a2c": "A2C", "sac": "SAC"}
-EXPS_DEFAULT = ("step5", "core")
+EXPS_DEFAULT = ("core_both",)  # main results: STRING + GenePT features
 
 
 def _label(v: str) -> str:
@@ -70,7 +70,7 @@ def fig_curves(results_root="results", out_dir="report/figures", exps=EXPS_DEFAU
     df = _load(results_root, exps)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    variants = variants or ["rule-0", "rule-3", "bandit", "tabq", "sarsa", "dqn"]
+    variants = variants or ["rule-0", "rule-1", "rule-4", "kmeans", "bandit", "tabq", "dqn"]
     readouts = sorted(df.readout.unique())
     fig, axes = plt.subplots(1, len(readouts), figsize=(5.2 * len(readouts), 4.0))
     rows = []
