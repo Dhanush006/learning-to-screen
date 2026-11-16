@@ -54,8 +54,8 @@ def fit_bc(obs, actions, n_actions: int, hidden=(64, 64), epochs: int = 50, lr: 
 def _oracle_data(env, cfg):
     a = cfg["agent"]
     feats = cfg["data"].get("features") or "string"
-    cache = Path(f"data/cache/oracle_{feats}_{cfg['env']['readout']}_{a.get('n_demos', 2000)}.npz")
-    return oracle.collect(env, a.get("n_demos", 2000), cache)
+    cache = Path(f"data/cache/oracle_norand_{feats}_{cfg['env']['readout']}_{a.get('n_demos', 2000)}.npz")
+    return oracle.collect(env, a.get("n_demos", 2000), cache, exclude_random=True)
 
 
 class BCAgent:

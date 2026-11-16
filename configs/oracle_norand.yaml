@@ -1,0 +1,2 @@
+method: oracle
+agent: {exclude_random: true}

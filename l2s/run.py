@@ -73,6 +73,8 @@ def variant_name(cfg: dict) -> str:
         return f"rule_v2-b{a['beta']}-d{a['div']}-w{a['w_sel']}"
     if cfg["env"].get("version", 1) == 2 and m == "random":
         return "random_v2"
+    if m == "oracle" and a.get("exclude_random", False):
+        return "oracle_norand"
     if cfg["env"].get("version", 1) == 2 and m in ("ppo", "a2c", "sac", "dqn"):
         return f"{m}_v2"
     return m
@@ -122,7 +124,7 @@ def make_policy(cfg: dict, factory_train, seed: int):
     if m == "oracle":
         from l2s.policies.oracle import HindsightOracle
 
-        return HindsightOracle(), empty
+        return HindsightOracle(cfg["agent"].get("exclude_random", False)), empty
     if m == "rule_v2":
         a = cfg["agent"]
         return FixedV2Policy(a["beta"], a["div"], a["w_sel"], cfg["env"]["beta_max"], cfg["env"]["div_max"]), empty
