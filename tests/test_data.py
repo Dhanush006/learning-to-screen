@@ -28,3 +28,18 @@ def test_standardize_uses_fit_idx_only():
     idx = np.arange(50)
     _, m, s = data.standardize(X, idx)
     assert np.allclose(m, X[:50].mean(0)) and np.allclose(s, X[:50].std(0) + 1e-8)
+
+
+def test_block_weighting_matches_kernel_scale():
+    X = np.random.default_rng(0).normal(size=(200, 30)).astype(np.float32)
+    ds2 = data.Dataset(X=X, y={}, genes=np.arange(200).astype(str), blocks=(10, 20))
+    Xs = data.standardized_dataset(ds2, np.arange(200)).X
+    a = (Xs[:, :10] ** 2).sum(1).mean()
+    b = (Xs[:, 10:] ** 2).sum(1).mean()
+    assert np.isclose(a, data.D_REF / 2, rtol=1e-3) and np.isclose(b, data.D_REF / 2, rtol=1e-3)
+
+
+@pytest.mark.skipif(not data.common_cache_path("both").exists(), reason="run `python -m l2s.data build-common`")
+def test_common_caches_share_genes():
+    g = [data.load(data.common_cache_path(f)).genes for f in data.FEATURE_SETS]
+    assert all((x == g[0]).all() for x in g)

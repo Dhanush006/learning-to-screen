@@ -1,4 +1,4 @@
-data: {cache: data/cache/schmidt_string.npz, test_frac: 0.3, split_seed: 0, obs_stats: data/cache/obs_stats_v1.npz}
+data: {features: null, cache: data/cache/schmidt_string.npz, test_frac: 0.3, split_seed: 0, obs_stats: data/cache/obs_stats_v1.npz}
 env: {version: 1, readout: ifng, readouts: [ifng, il2], pool: 3000, T: 10, B: 32, members: 5, lam: 3000.0,
       hit_frac: 0.05, init_batch: true, w_task: uniform, beta_max: 4.0, div_max: 2.0}
 method: rule

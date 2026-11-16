@@ -73,6 +73,10 @@ def variant_name(cfg: dict) -> str:
 
 def build(cfg: dict):
     c = cfg["env"]
+    feats = cfg["data"].get("features")
+    if feats:  # common gene set shared by string / genept / both
+        cfg["data"]["cache"] = str(data.common_cache_path(feats))
+        cfg["data"]["obs_stats"] = f"data/cache/obs_stats_common_{feats}_v1.npz"
     ds = data.load(ROOT / cfg["data"]["cache"])
     tr, te = data.split(len(ds.genes), cfg["data"]["test_frac"], cfg["data"]["split_seed"])
     dss = data.standardized_dataset(ds, tr)
