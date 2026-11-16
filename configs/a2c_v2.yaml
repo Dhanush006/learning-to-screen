@@ -1,0 +1,5 @@
+method: a2c
+env: {version: 2}
+train: {timesteps: 100000}
+agent: {learning_rate: 7.0e-4, n_steps: 10, gamma: 1.0, gae_lambda: 1.0, ent_coef: 0.0, hidden: [64, 64],
+        reward_scale: 100.0}

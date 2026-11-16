@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-LEARNED = {"tabq", "sarsa", "dqn", "ppo", "a2c", "sac", "bc", "bc_ppo"}
+LEARNED = {"tabq", "sarsa", "dqn", "ppo", "a2c", "sac", "bc", "bc_ppo"}  # matched on `method`
 
 
 def collect(results_root: str | Path = "results") -> pd.DataFrame:

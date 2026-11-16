@@ -73,6 +73,8 @@ def variant_name(cfg: dict) -> str:
         return f"rule_v2-b{a['beta']}-d{a['div']}-w{a['w_sel']}"
     if cfg["env"].get("version", 1) == 2 and m == "random":
         return "random_v2"
+    if cfg["env"].get("version", 1) == 2 and m in ("ppo", "a2c", "sac", "dqn"):
+        return f"{m}_v2"
     return m
 
 
