@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Regenerate every figure and table from results/. Later steps add more figures here."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from l2s import plotting as P  # noqa: E402
+
+if __name__ == "__main__":
+    for fn in (P.fig_core_bars, P.fig_curves):
+        print(fn.__name__, "->", fn())
