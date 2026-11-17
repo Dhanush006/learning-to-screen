@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run ONCE on a Grace login node, from the synced repo dir. Creates the conda env on scratch.
 set -eo pipefail
-ENV=/scratch/user/dshekar/.conda/envs/l2s
+ENV=${ENV:-/scratch/user/dshekar/.conda/envs/l2s}
 REPO=${REPO:-/scratch/user/dshekar/l2s}
 module load Anaconda3 WebProxy
 eval "$(conda shell.bash hook)"
