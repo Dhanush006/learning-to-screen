@@ -1,0 +1,7 @@
+item,where,job,tasks,training_campaign_equivalents,evaluation_campaigns,gpu_run_hours,status,notes
+local smoke runs (clone corpus 20 + 2 x 32 training episodes + small evaluations),laptop CPU,-,-,84,48,0,completed,implementation check before GPU runs
+setup: clone corpus (200) + diagnostics + 2 throughput runs (160 each),1-3 A100,20568039,3,520,50+60+96+40,0.2067,completed,diagnostics replay 20 + 288 training campaigns (counted as evaluation-type campaigns)
+pilot: 16 runs x 1008 episodes (63 updates x 16),16 A100,20568306,16,16128,1600,0.2189,completed,
+main: 20 runs x 4000 episodes (250 updates x 16),20 A100,20568340,20,80000,2000,0.6731,completed,
+final evaluation: IL-2 500 pools x 23 policies; IFN-g/tau/SARS 200 pools x 8/7/7,4 A100,20568589,4,0,15900,0.0703,completed,
+TOTAL,,,,96732,,1.169,,cap: 100000 training campaign-equivalents and 6 GPU run-hours; both respected
