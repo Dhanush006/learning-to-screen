@@ -23,3 +23,21 @@
 - Full hindsight oracle chose "random" in 35% (IFN-γ) / 24% (IL-2) of rounds: a lucky random draw no policy can foresee.
 - BC demonstrations therefore come from the oracle restricted to the five model-based rules (train return 0.201 / 0.265).
 - The unrestricted oracle is still reported as the ceiling.
+
+## Step 11: imitation (200 test pools; learned = mean ± SE over 10 seeds)
+| | IFN-γ | IL-2 |
+|---|---|---|
+| full hindsight oracle (ceiling) | 0.216 | 0.281 |
+| oracle without random | 0.195 | 0.261 |
+| BC + PPO fine-tune | 0.160 ± 0.001 | 0.213 ± 0.001 |
+| PPO from scratch (v1) | 0.159 ± 0.001 | 0.224 ± 0.001 |
+| DQN | 0.159 ± 0.001 | 0.222 ± 0.001 |
+| BC | 0.156 ± 0.001 | 0.214 ± 0.001 |
+| validation-chosen rule | 0.152 | 0.216 |
+
+- Plan Done-when "BC accuracy > majority class" FAILS: BC val accuracy 0.24 (class-weighted) vs majority 0.45.
+- Diagnosis: the oracle's choice is not predictable from the state. Logistic regression and boosted trees, split by
+  campaign, reach exactly the majority accuracy (0.460 / 0.473) and balanced accuracy 0.200 = chance (5 classes).
+- Interpretation: which rule's batch holds more true hits in a round is mostly luck given these features. The oracle
+  gap (0.195 vs 0.159) is not learnable from the observed state. This explains why every learned rule-selector ties
+  the rules, and why imitation adds little.

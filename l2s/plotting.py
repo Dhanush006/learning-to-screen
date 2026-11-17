@@ -171,3 +171,44 @@ def fig_transfer(results_root="results", out_dir="report/figures", src_exp="core
     fig.savefig(p, bbox_inches="tight")
     plt.close(fig)
     return p
+
+
+def fig_imitation(results_root="results", out_dir="report/figures", baselines="configs/baselines.json") -> Path:
+    import json
+
+    base = json.loads(Path(baselines).read_text())
+    df = ag.collect(results_root)
+    rows = []
+    order = ["oracle", "oracle_norand", "bc_ppo", "ppo", "dqn", "bc", "best rule (val)", "random"]
+    for r in ("ifng", "il2"):
+        for v in order:
+            if v == "best rule (val)":
+                g = df[(df.exp == "core_both") & (df.variant == base["best_rule"][r]) & (df.readout == r)]
+            elif v == "random":
+                g = df[(df.exp == "core_both") & (df.variant == "rule-0") & (df.readout == r)]
+            elif v == "dqn":
+                g = df[(df.exp == "core_both") & (df.variant == "dqn") & (df.readout == r)]
+            else:
+                g = df[(df.exp == "imitation") & (df.variant == v) & (df.readout == r)]
+            if g.empty:
+                continue
+            se = g.return_mean.std(ddof=1) / np.sqrt(len(g)) if len(g) > 1 else g.return_se_pools.iloc[0]
+            rows.append({"readout": r, "variant": v, "mean": g.return_mean.mean(), "se": se, "n": len(g)})
+    d = pd.DataFrame(rows)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    d.to_csv(out / "imitation.csv", index=False)
+    names = {"oracle": "hindsight oracle (ceiling)", "oracle_norand": "oracle, no random rule", "bc_ppo": "BC + PPO",
+             "ppo": "PPO (scratch)", "dqn": "DQN", "bc": "behaviour cloning"}
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.8))
+    for ax, r in zip(axes, ("ifng", "il2")):
+        t = d[d.readout == r].iloc[::-1]
+        cols = ["#bbbbbb" if v.startswith("oracle") else ACCENT if v in ag.LEARNED else GREY for v in t.variant]
+        ax.barh([names.get(v, v) for v in t.variant], t["mean"], xerr=t.se, color=cols, capsize=3)
+        ax.set_title("IFN-γ" if r == "ifng" else "IL-2")
+        ax.set_xlabel("fraction of hits found")
+    fig.tight_layout()
+    p = out / "fig_imitation.pdf"
+    fig.savefig(p, bbox_inches="tight")
+    plt.close(fig)
+    return p

@@ -7,5 +7,5 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from l2s import plotting as P  # noqa: E402
 
 if __name__ == "__main__":
-    for fn in (P.fig_core_bars, P.fig_curves, P.fig_transfer):
+    for fn in (P.fig_core_bars, P.fig_curves, P.fig_transfer, P.fig_imitation):
         print(fn.__name__, "->", fn())
