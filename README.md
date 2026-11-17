@@ -108,6 +108,44 @@ Then regenerate every figure and table from `results/`:
 .venv/bin/python -m l2s.aggregate results
 ```
 
+## Targeted cycle 1 (final results)
+
+The final results come from a corrected cycle (`report/final_report.md`, `report/tc1/`). Earlier results under
+`results/{core_both,core_k,core_v2,...}` used observations that depended on unmeasured outcomes (schema 1). They
+are kept as history and are never mixed with the corrected runs.
+
+| Item | Where |
+|---|---|
+| Final report | `report/final_report.md` (PDF: `report/final_report.pdf`) |
+| Consolidated results | `report/tc1/results_final.csv`, `report/tc1/predictor_final.csv` |
+| Decision log (every choice with its evidence) | `report/tc1/decision_log.md` |
+| Plan, splits, compute ledger | `report/targeted_cycle_plan.md` |
+| Gene manifests (train / val / test) | `data/manifests/common_split2*` |
+| Batched PyTorch simulator | `l2s/torchsim/`, CLI `l2s/run_torch.py`, spec `docs/torchsim_spec.md` |
+
+Key settings: `configs/tc1/common.yaml` (schema 3 = legal observations; split version 2; hybrid predictor k=16;
+validation-only evaluation unless `eval.mode=test`). Reserved screens are built with
+`python -m l2s.data build-independent`.
+
+Reproduce TC1 on a Slurm cluster with A100 GPUs (one GPU per array task, `PER` job lines per task):
+
+```bash
+bash slurm/setup_gpu_env.sh                      # once: CUDA PyTorch env on scratch
+./slurm/sync_up.sh
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_portfolio.txt,PER=15 --array=0-3  slurm/gpu.slurm   # fixed rules + schedules
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_pilot.txt,PER=1      --array=0-8  slurm/gpu.slurm   # DQN pilot
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_confirm.txt,PER=1    --array=0-11 slurm/gpu.slurm   # 4,000-episode check
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_final.txt,PER=6      --array=0-7  slurm/gpu.slurm   # final assessment
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_final_ridge.txt,PER=4 --array=0-1 slurm/gpu.slurm   # predictor ablation
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/cpu_v2.txt --array=1-31 slurm/array.slurm            # two-readout rules (CPU)
+./slurm/sync_down.sh
+.venv/bin/python scripts/tc1_final_analysis.py
+```
+
+Stage 1 (predictor choice) used the NumPy simulator: `configs/jobs/tc1/pred_campaigns.txt` with `python -m l2s.run`
+and `scripts/tc1_predictor_diag.py`. A single run on CPU works the same way, for example
+`python -m l2s.run_torch --config configs/tc1/dqn.yaml --readout il2 --out results/try --device cpu`.
+
 ## How choices were made
 
 All hyperparameters, the feature set and the "best fixed rule" baseline were chosen on validation pools drawn from

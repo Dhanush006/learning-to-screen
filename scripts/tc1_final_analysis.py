@@ -72,7 +72,7 @@ def main():
     # figure 1: final assessment, difference vs the deployable schedule
     fig, axes = plt.subplots(1, len(SPLITS), figsize=(4.2 * len(SPLITS), 3.8), sharey=False)
     for ax, (_, _, name) in zip(axes, SPLITS):
-        t = df[(df.evaluation == name) & (df.variant != "schedule")]
+        t = df[(df.evaluation == name) & (~df.variant.isin(["schedule", "rule-0"]))]  # random is far off-scale; see table
         y = np.arange(len(t))
         lrn = t.variant.str.startswith("dqn").values
         ax.errorbar(t.diff_vs_schedule, y, xerr=[t.diff_vs_schedule - t.ci_lo_vs_schedule,

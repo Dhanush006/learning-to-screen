@@ -1,4 +1,21 @@
-# Hyperparameters: values tried and how each was chosen
+# Hyperparameters
+
+## Targeted cycle 1 (final results)
+
+All choices were made on validation campaigns drawn from the validation genes; see `report/tc1/decision_log.md`.
+
+| Setting | Values tried | Chosen | Rule |
+|---|---|---|---|
+| predictor | ridge; kNN k=16, 64; hybrid k=16, 64 (shrink 2, one setting) | hybrid k=16 | only variant that improved both IL-2 top-32 precision and IL-2 campaign yield |
+| surrogate λ | 3000 (from cycle 1, not re-tuned) | 3000 | fixed |
+| added proposals | hit-ranking estimate, local k=16 | local k=16 | hit-ranking below UCB β=1 on both readouts |
+| deployable baseline | 9 rules, most-uncertain, proxy bandit, 18 schedules | IL-2: random×2 then UCB β=1; IFN-γ: random×2 then UCB β=2 | best validation yield per readout |
+| DQN training configuration | one preselected configuration from cycle 1 (lr 1e-3, target every 1,000, double, 64-64, reward ×100, replay 50k, batch 64) | same for all controllers | not re-tuned (prompt rule: one configuration) |
+| DQN horizon | 1,000 (pilot); 4,000 (declared matched check) | 4,000 for the final assessment | curves plateaued by 4,000 |
+| controller variants | full state γ=1; round-only γ=1; full state γ=0 | none selected (no variant beat the schedule) | +1-hit rule |
+
+## Earlier cycles (historical, schema 1)
+
 
 Rule for every choice: highest mean return on **validation pools** (pool seeds 20000+i, drawn from the 70% training
 genes). Test pools (5000+i, held-out genes) were never used to choose anything. Pool-level SE on 50 validation pools

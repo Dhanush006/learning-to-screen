@@ -59,6 +59,22 @@ Practical thresholds (fixed before pilots): **+1 hit per 150-hit pool** (+0.0067
 
 ## Compute ledger (cap: 80,000 training episodes or 20 summed run-hours)
 
-| Item | Episodes | Run-hours | Status |
-|---|---|---|---|
-| (filled in as runs complete) | | | |
+GPU run-hours are summed Slurm elapsed times (one A100 per task). Laptop figures are approximate (wall time ×
+parallel processes). "Episodes" counts learned-policy training episodes only; evaluation campaigns are listed
+separately.
+
+| Item | Where | Training episodes | Evaluation campaigns | Run-hours | Status |
+|---|---|---|---|---|---|
+| Stage 1 predictor campaigns + prefix diagnostics (NumPy) | laptop, 8 processes | 0 | 2,000 + 60 | ≈ 6 (approx.) | done |
+| Portfolio on laptop (NumPy), stopped after 8 of 58 runs | laptop | 0 | 800 | ≈ 3 (approx.) | superseded by the GPU rerun; results kept, not used |
+| GPU benchmark (job 20565414) | 1 A100 | 640 | 200 | 0.04 | done |
+| Portfolio + schedules (job 20565514) | 4 A100 | 0 | 5,800 | 0.22 | done |
+| DQN pilot, 1,000 episodes (job 20565872) | 9 A100 | 9,000 | 900 | 0.20 | done |
+| First 4,000-episode submission (job 20566152) | 5 tasks | partial, no outputs | 0 | 0.06 | cancelled (code did not save weights) |
+| 4,000-episode matched check (job 20566246) | 12 A100 | 48,000 | 1,200 | 0.55 | done |
+| Final assessment (job 20566581) | 8 A100 | 0 | 9,600 | 0.15 | done |
+| Predictor ablation (job 20566993) | 2 A100 | 0 | 1,600 | 0.10 | done |
+| Two-readout fixed rules (job 20566291) | 31 CPU tasks | 0 | 46,500 (×5 task weights included) | see final report | V2_STATUS |
+| **Total learned-policy training** | | **57,640 completed** (+ cancelled partial) | | **GPU 1.32** | under the 80,000-episode / 20 run-hour cap |
+
+Not counted in this cycle: the old-cycle DQN re-sweep (job 20563428, schema 1, historical).
