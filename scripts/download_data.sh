@@ -3,11 +3,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data/raw
-SRC="${SCREENS_DIR:-$HOME/.cache/uv/archive-v0/SbQvZJeT0vo2XL-Yw3XN0/genedisco/datasets/screens}"
-for r in ifng il2; do for d in 1 2; do
-  f="schmidt_${r}_d${d}.gene_summary.txt"
-  [ -f "data/raw/$f" ] || cp "$SRC/$f" data/raw/
-done; done
+# Schmidt et al. (2022) IFN-γ / IL-2 screens, as shipped in the GeneDisco 1.0.5 wheel (Apache-2.0).
+# The wheel is only unzipped; the genedisco package is never installed or imported (its loaders misalign genes).
+PY=${PY:-python3}
+need=0
+for r in ifng il2; do for d in 1 2; do [ -f "data/raw/schmidt_${r}_d${d}.gene_summary.txt" ] || need=1; done; done
+if [ "$need" = 1 ]; then
+  W=data/raw/genedisco_wheel
+  mkdir -p "$W"
+  ls "$W"/genedisco-1.0.5-*.whl >/dev/null 2>&1 || "$PY" -m pip download -q genedisco==1.0.5 --no-deps -d "$W"
+  "$PY" -I - "$W" <<'PYEOF'
+import glob, sys, zipfile
+z = zipfile.ZipFile(glob.glob(sys.argv[1] + "/genedisco-1.0.5-*.whl")[0])
+for n in z.namelist():
+    if n.startswith("genedisco/datasets/screens/schmidt_") and n.endswith(".gene_summary.txt"):
+        open("data/raw/" + n.rsplit("/", 1)[1], "wb").write(z.read(n))
+PYEOF
+fi
 B=https://groups.csail.mit.edu/cb/mashup/vectors
 for f in string_human_genes.txt string_human_mashup_vectors_d800.txt; do
   [ -f "data/raw/$f" ] || curl -fL --retry 3 -o "data/raw/$f" "$B/$f"
