@@ -165,7 +165,9 @@ sbatch --export=ALL,JOBLIST=configs/jobs/tc2/final.txt,PER=1 --array=0-3  slurm/
 .venv/bin/python scripts/tc2_analysis.py
 ```
 The pilot selects the algorithm and learning rate by the rule in the plan (here A2C, lr 3e-4); `main.txt` encodes
-that choice.
+that choice. `scripts/tc2_analysis.py` uses saved runs only (no training) and writes the primary/secondary contrast
+tables, per-seed tables, the secondary discovery-curve AUC contrast (`il2_auc_contrast.csv`), the discovery-versus-assays
+table and figure, and the transfer table.
 
 ## How choices were made
 

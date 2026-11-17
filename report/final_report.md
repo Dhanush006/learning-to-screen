@@ -21,10 +21,14 @@ al. (2022) IFN-γ and IL-2 CRISPR screens: a pool of 3,000 genes, 352 assays (an
 chosen batches of 32), and a hit defined as the top 5% of the pool by absolute effect. After we repaired an
 information leak in the earlier observations, no DQN controller beat a validation-tuned schedule (two random
 batches, then an upper-confidence-bound rule). A follow-up cycle tested whether this reflected a limitation of
-DQN: A2C (chosen over REINFORCE in a pilot) was initialised from an exact clone of the schedule and fine-tuned with
+DQN: A2C (selected over REINFORCE in a short pilot; only A2C received the five-seed comparison) was initialised from
+an exact clone of the schedule and fine-tuned with
 the full observation. On 500 IL-2 test campaigns it found +0.37 hits per campaign more than the schedule (95% CI
 −0.40 to +1.11): a gain of two or more hits is excluded, and the interval lies within our ±2-hit margin of practical
-equivalence. Its ablations with clock-only input or γ = 0 drifted to a purely greedy rule and lost about 1.2 hits.
+equivalence. Its clock-only and γ = 0 ablations converged almost entirely to a greedy rule and found about 0.9 fewer
+hits than the schedule. On a prespecified secondary metric, the area under the discovery-versus-assays curve, A2C
+exceeded the schedule (+0.0090, 95% CI 0.0060 to 0.0120); this unadjusted development result means earlier
+discovery on average, not fewer assays.
 A change of predictor did help: a ridge model with a nearest-neighbour residual correction found 2.2–3.2 more IL-2
 hits per campaign than ridge alone, and 0.8–1.3 more on a screen that no choice had used.
 
@@ -200,8 +204,9 @@ transitions); detached advantages standardised per update; entropy 0.01; gradien
 (γ = 0 for the myopic ablation). A clone of the schedule was fitted to 200 training campaigns with clock-only
 inputs and an ε-soft target (0.9 teacher + 0.1 uniform); its greedy actions reproduced the schedule in all 10
 rounds on 50 validation campaigns, with identical genes and returns. Tests check the information boundary for both
-actors, the action mapping, terminal masks, detached advantages and a toy delayed-reward problem. The toy showed
-that a one-step TD critic cannot credit delayed reward when the state does not record the earlier action.
+actors, the action mapping, terminal masks, detached advantages and a two-step toy delayed-reward problem. In the
+toy, a one-step TD critic could not credit the delayed reward while the observation omitted the first action, and
+could once that action was observed. This statement concerns the toy's observation representation only.
 
 **Pilot (validation, 16 runs, 1,000 episodes).** Mean incremental hits over initialisations and seeds: A2C lr 3e-4
 37.80, REINFORCE lr 1e-3 37.78, A2C lr 1e-3 37.60, REINFORCE lr 3e-4 37.48. By the frozen rule A2C lr 3e-4 was
@@ -229,12 +234,28 @@ every cell.
 | Warm full − random | +20.95 [20.14, 21.72] | end-to-end benefit, not an RL contribution |
 
 Per-seed primary differences were all small and positive (+0.29 to +0.45). Secondary contrasts are exploratory and
-unadjusted. Their causal reading is narrow: the clock-only and myopic ablations both converged to "UCB β = 1 every
-round", which is 0.9 hits *below* the schedule, while warm full kept early random exploration (58% of round-1 and
-19% of round-2 campaigns) and otherwise used UCB β = 1. So feedback and delayed returns mattered for *keeping* the
-schedule's exploration during fine-tuning; they did not produce a policy clearly better than the schedule.
-Learned policies had a higher AUC (0.130–0.135 vs 0.126) because they explore less early; this secondary metric
-does not change the primary endpoint.
+unadjusted. The clock-only ablation chose UCB β = 1 in all 25,000 evaluation decisions (5 seeds × 500 campaigns ×
+10 rounds). The myopic ablation did the same except for one random choice (seed 13, pool 5154, decision round 2), so
+the two ablations are nearly equivalent policies (35.89 and 35.90 hits), not two independent confirmations. Both
+are about 0.9 hits below the schedule, while warm full kept early random exploration (58% of round-1 and 19% of
+round-2 campaigns) and otherwise used UCB β = 1. Within this setup, removing the full observation or the delayed
+return during fine-tuning led A2C away from the schedule's early exploration. This does not show that feedback or
+long-horizon planning generally improve screening, and it does not isolate what information a deployed actor
+needs: the clock mask applies to both the actor and the critic. For a given round the masked next input is the
+same whatever action was taken, so the one-step bootstrap target cannot reflect the different delayed consequences
+of exploring and exploiting. This is a limitation of the tested representation and TD estimator, not a claim that
+a critic must observe earlier actions; histories can also be distinguished through their consequences or other
+sufficient information.
+
+**Secondary: earlier discovery.** On the prespecified discovery-curve metric (per-campaign trapezoidal area under
+total-hit recall over assays 32, 64, …, 352, divided by 320; crossed bootstrap, 4,000 replicates), schedule-initialised
+A2C was higher than the schedule: 0.1350 against 0.1260, difference +0.0090 [0.0060, 0.0120] (per seed +0.0085 to
++0.0094). The area is 7.1% larger; this is not 7.1% fewer assays. Averaged over the assay range it equals about 1.35
+more discovered hits (each pool holds 150 hits). As a descriptive illustration, after 96 assays the schedule had found
+4.76 hits (it has used only random batches by then) and warm full 8.12 (Figure 6). The result is secondary,
+unadjusted and on development data, and the schedule was tuned for final yield, so it does not show superiority over
+schedules optimised for early discovery. In short: schedule-initialised A2C improved the prespecified secondary
+discovery-curve metric relative to the final-yield-tuned schedule, with practically equivalent final yield.
 
 **Transfer (known screens, 200 campaigns, policies unchanged, vs the same IL-2 schedule).** IFN-γ +0.48
 [−0.44, 1.39] (also +0.18 [−0.73, 1.11] vs the stronger native IFN-γ schedule); tau +0.87 [0.21, 1.55]; SARS-CoV-2
@@ -247,6 +268,8 @@ are follow-up results, not untouched tests.
 ![TC2 contrasts on IL-2 test pools (95% CI); dashed lines mark the ±2-hit margin.](tc2/figures/fig_tc2_contrasts.pdf){width=70%}
 
 ![Learning diagnostics: training return, entropy, and the greedy warm-full action share by round.](tc2/figures/fig_learning_diagnostics.pdf){width=100%}
+
+![Mean total hits discovered against assays on 500 IL-2 test campaigns (descriptive; learned methods averaged over five seeds).](tc2/figures/fig_discovery_curve.pdf){width=60%}
 
 ## 7. Corrections to earlier claims
 
@@ -261,6 +284,8 @@ are follow-up results, not untouched tests.
   not better than simple rules.
 - The TC1 DQN contrasts full-state − clock-only (+0.79) and full-state − myopic (−0.28) are **validation**
   comparisons (100 validation campaigns, 3 seeds); TC1 did not compute them on test pools.
+- An earlier TC2 draft and TC2 decision-log entry 16 called the clock-only and myopic campaigns identical; they differ
+  in one decision out of 25,000 (Section 6).
 - The earlier two-readout results used a selection branch that reversed rankings at zero diversity; the corrected
   analysis is in Section 5.5. Earlier PPO, A2C and SAC two-readout numbers are withdrawn.
 
@@ -272,12 +297,14 @@ are follow-up results, not untouched tests.
 | 2. End-to-end benefit over random | schedule +20.6 [19.8, 21.4] IL-2 test hits | supported (not an RL result) |
 | 3. Reproducing a good strategy by imitation | clone = schedule in all rounds; identical genes | supported (imitation, not RL discovery) |
 | 4. RL improvement over the schedule (primary) | A2C warm full +0.37 [−0.40, 1.11]; DQN (TC1) +0.39 [−1.08, 1.80] | not shown; a $\geq$ 2-hit gain is excluded for A2C |
-| 4a. Value of feedback / delayed returns | ablations lost exploration and fell below the schedule | they help keep exploration during fine-tuning; no gain beyond the schedule |
+| 4a. Feedback / delayed returns (ablations) | clock-only and myopic A2C nearly identical, about 0.9 below the schedule | within this setup they kept early exploration during fine-tuning; not general evidence, no gain beyond the schedule |
+| 5. Earlier discovery (secondary) | AUC +0.0090 [0.0060, 0.0120]; about 1.35 hits averaged over the assay range | secondary, unadjusted, development data; not fewer assays |
 
 **What works.** Local evidence in the predictor, a short random warm-up before UCB, and imitation of that schedule.
 
-**What did not improve.** Neither DQN (TC1) nor A2C or REINFORCE (TC2) learned a controller clearly better than the
-schedule. With this 8-rule action set and this summary observation, the schedule is close to what these learners
+**What did not improve.** Neither DQN (TC1, three seeds) nor A2C (TC2, five seeds) learned a controller clearly
+better than the schedule in final yield; REINFORCE was only pilot-tested (1,000 episodes, two seeds per cell).
+These results concern this action set, observation and training budget; they do not show that RL cannot help. With this 8-rule action set and this summary observation, the schedule is close to what these learners
 can reach; there is no guarantee that a learnable advantage exists in this action space. Privileged single-step
 deviations in hindsight beat the schedule's action by 5–12 hits on training campaigns, but that spread reflects
 outcomes the policy cannot observe.

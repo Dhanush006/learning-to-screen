@@ -103,6 +103,44 @@ def main():
     for c in C[:5]:
         print(c["contrast"], "per seed:", [round(x, 2) for x in c["per_seed"]] if c["per_seed"] else None)
 
+    # ---- secondary: discovery-curve AUC (frozen definition; per-campaign; crossed bootstrap, 4,000, seed 0) ----
+    S_auc, W_auc = st.matrix(runs("il2", "schedule"), "test", "auc"), st.matrix(runs("il2", "warm_full"), "test", "auc")
+    d = st.crossed_diff(W_auc, S_auc, n_boot=4000, seed=0)
+    hits_per_pool = float(np.mean([r["pool_hits"] for r in metrics(runs("il2", "schedule"))]))
+    auc_row = {"contrast": "warm_full - schedule", "metric": "normalised AUC of total-hit recall, assays 32..352",
+               "kind": "secondary, unadjusted, development data", "schedule_auc": d["b_mean"],
+               "warm_full_auc": d["a_mean"], "estimate": d["diff"], "ci_lo": d["ci_lo"], "ci_hi": d["ci_hi"],
+               "relative_increase_in_area": d["diff"] / d["b_mean"],
+               "mean_excess_discoveries_over_range": d["diff"] * hits_per_pool, "pool_hits": hits_per_pool,
+               "per_seed": d["per_seed_diff"], "n_pools": d["n_pools"], "seeds_warm_full": d["seeds_a"]}
+    pd.DataFrame([auc_row]).to_csv(TAB / "il2_auc_contrast.csv", index=False)
+    print("AUC:", {k: (round(v, 6) if isinstance(v, float) else v) for k, v in auc_row.items() if k != "per_seed"})
+    # descriptive discovery-versus-assays curve (mean total discoveries; learned methods averaged over seeds)
+    curve_rows = []
+    for n in ("random", "schedule", "warm_full", "scratch_full", "warm_clock", "warm_myopic"):
+        cs = []
+        for p in runs("il2", n):
+            e = pd.read_csv(Path(p) / "eval_episodes.csv")
+            e = e[e.split == "test"]
+            cs.append(e.assign(total=e.cum_found_il2 * e.n_hits_il2).groupby("t").total.mean().values)
+        for t, v in enumerate(np.mean(cs, 0)):
+            curve_rows.append({"method": n, "assays": 32 * (t + 1), "mean_total_discoveries": float(v),
+                               "n_runs": len(cs)})
+    cur = pd.DataFrame(curve_rows)
+    cur.to_csv(TAB / "il2_discovery_curve.csv", index=False)
+    print(cur[cur.assays == 96].round(3).to_string(index=False))
+    fig, ax = plt.subplots(figsize=(5.4, 3.8))
+    for n, sty in (("random", ":"), ("schedule", "--"), ("warm_full", "-"), ("warm_clock", "-."), ("scratch_full", "-")):
+        g = cur[cur.method == n]
+        ax.plot(g.assays, g.mean_total_discoveries, sty, lw=2 if n == "warm_full" else 1.2, label=n)
+    ax.set_xlabel("assays (genes measured, including the initial 32)")
+    ax.set_ylabel("mean total hits discovered (of about 150)")
+    ax.set_title("IL-2 test, 500 campaigns (descriptive)", fontsize=9)
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(FIG / "fig_discovery_curve.pdf", bbox_inches="tight")
+    plt.close(fig)
+
     # ---- transfer (200 pools): warm_full vs the SAME transferred IL-2 schedule -----------------------------------
     T = []
     for scr in ("ifng", "tau", "sars"):

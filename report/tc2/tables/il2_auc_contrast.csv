@@ -1,0 +1,2 @@
+contrast,metric,kind,schedule_auc,warm_full_auc,estimate,ci_lo,ci_hi,relative_increase_in_area,mean_excess_discoveries_over_range,pool_hits,per_seed,n_pools,seeds_warm_full
+warm_full - schedule,"normalised AUC of total-hit recall, assays 32..352","secondary, unadjusted, development data",0.12599266742839998,0.13499200063808,0.008999333209680022,0.005958003232147005,0.011984086528570017,0.07142743616245943,1.3498999814520032,150.0,"[0.009368666542000026, 0.009000666555200043, 0.00906333316780003, 0.00849266655820008, 0.00907133322520004]",500,5

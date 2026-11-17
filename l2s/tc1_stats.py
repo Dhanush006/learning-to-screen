@@ -16,7 +16,10 @@ import pandas as pd
 
 
 def per_pool(run_dir: str | Path, split: str, metric: str = "incremental_hits") -> pd.Series:
-    """One value per pool for one run. metric: incremental_hits | total_hits | return.
+    """One value per pool for one run. metric: incremental_hits | total_hits | return | auc.
+
+    auc (TC2 secondary, frozen in report/tc2/plan.md): per campaign, trapezoidal area under total-hit recall
+    (initial batch included) over the assay grid 32, 64, ..., 352, divided by the 320-assay span.
 
     incremental_hits / total_hits use the FIRST readout only. For the two-readout task use metric="return" (the
     task-weighted fraction of hits); multiply by about 150 for hit-equivalents."""
@@ -27,6 +30,12 @@ def per_pool(run_dir: str | Path, split: str, metric: str = "incremental_hits") 
     g = e.groupby(["pool_seed", "w_task"], dropna=False)
     if metric == "return":
         v = g.reward.sum()
+    elif metric == "auc":
+        def _auc(x):
+            x = x.sort_values("t")
+            assays = 32.0 * (x.t.values + 1)
+            return float(np.trapezoid(x[cf].values, assays) / (assays[-1] - assays[0]))
+        v = g.apply(_auc)
     else:
         last = g.apply(lambda x: x[x.t == x.t.max()].iloc[0])
         first = g.apply(lambda x: x[x.t == 0].iloc[0])
