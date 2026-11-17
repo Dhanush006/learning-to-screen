@@ -109,3 +109,10 @@ Full − round-only (IL-2): +0.79 [−1.43, +2.79]. Full − myopic: −0.28 [�
 | 19 | Strongest supported method = hybrid predictor + validation-tuned schedule (random for 2 rounds, then UCB). The 4,000-episode DQN variants are carried to the final assessment as frozen comparisons, not as the selected method. | Stages 1-4 |
 | 20 | Final assessment, frozen: 200 test pools per readout; reserved tau and SARS-CoV-2 screens with the IL-2 choices transferred unchanged | `configs/jobs/tc1/gpu_final.txt` |
 | 21 | Add a frozen predictor ablation at final assessment: the same schedule and UCB β=1 with plain ridge instead of the hybrid, on the test pools and both reserved screens (8 evaluation-only runs). Declared after the controller results, before any ridge-on-test result. | Stage-1 predictor evidence was validation-only and NumPy-backend; the final claims need the predictor effect on the same pools as the other final numbers |
+
+## Consistency rerun on the PyTorch backend (requested)
+
+| # | Decision | Evidence |
+|---|---|---|
+| 22 | Rerun the stage-1 predictor campaigns on the PyTorch/GPU backend (job 20567235, 20 runs) so every campaign-level result in the final report comes from one backend | IL-2, UCB β=1: hybrid k=16 +4.13 [1.74, 6.61] (NumPy: +4.13 [1.75, 6.68]); greedy +4.26 [1.59, 6.90] (NumPy +4.28). IFN-γ within 0.1 hit of the NumPy values. The predictor choice is unchanged. The fixed-prefix diagnostics stay on NumPy: they measure predictor accuracy on identical labels, not campaign trajectories. |
+| 23 | Cancel the CPU two-readout job (20566291; 18 of 31 tasks had finished) and port the two-readout task to PyTorch | Consistency with the rest of the cycle; the CPU runs are kept but superseded |

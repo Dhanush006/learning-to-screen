@@ -60,9 +60,9 @@ through Stable-Baselines3 [15].
 | Element | Definition |
 |---|---|
 | Episode | One campaign: a pool of 3,000 genes; one common random batch of 32; then 10 chosen batches of 32. Total cost 352 assays, of which 320 are chosen by the policy. Results of a batch become available only after the whole batch is selected. |
-| Hit (evaluator only) | \|effect\| ≥ the pool's 95th percentile of \|effect\| (ties included, so about 150 hits per pool) |
+| Hit (evaluator only) | \|effect\| $\geq$ the pool's 95th percentile of \|effect\| (ties included, so about 150 hits per pool) |
 | Model | Bootstrap ensemble (5 members) of ridge regression on gene features, refit after each batch, using measured genes only |
-| Actions | One of 8 batch proposals: random; UCB \|μ\| + βσ with β ∈ {0, 0.5, 1, 2, 4}; k-means diversity; local k=16 neighbourhood expansion |
+| Actions | One of 8 batch proposals: random; UCB \|μ\| + βσ with β $\in$ {0, 0.5, 1, 2, 4}; k-means diversity; local k=16 neighbourhood expansion |
 | Observation | Legal summaries only: round and budget; proxy-hit rates (measured \|y\| above a threshold fixed on training genes); model statistics; prediction error before measurement; neighbour support; score and redundancy of each proposal |
 | Reward | New hits in the batch ÷ hits in the pool. Return = fraction of hits found by the 320 chosen assays. γ = 1. |
 

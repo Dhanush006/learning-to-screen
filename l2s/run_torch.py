@@ -26,6 +26,69 @@ def _most_uncertain(select):
     return policy
 
 
+def _main_v2(a, cfg, dss, tr, va, te, taus) -> dict:
+    """Two-readout (version 2) run: fixed v2 rules and the random batch policy. No observation statistics (rules
+    ignore observations). Same outputs and summary as the v1 path and as l2s/run.py."""
+    import torch
+
+    from l2s.torchsim import core, multi
+
+    c, e, m, dev = cfg["env"], cfg["eval"], cfg["method"], a.device
+    rs = list(c["readouts"])
+    if len(rs) != 2:
+        raise ValueError("version 2 needs exactly two readouts")
+    t0 = time.perf_counter()
+    Xg, G, gnorm, ya = core.build_shared(dss.X, dss.y[rs[0]], device=dev)
+    yb = torch.as_tensor(np.asarray(dss.y[rs[1]]).reshape(-1), dtype=torch.float32, device=dev)
+    kw = dict(pool=c["pool"], T=c["T"], B=c["B"], members=c["members"], lam=c["lam"], hit_frac=c["hit_frac"],
+              predictor=c.get("predictor", "ridge"), k=int(c.get("k", 16)), shrink=float(c.get("shrink", 2.0)),
+              device=dev)
+    bca = core.BatchCore(Xg, G, gnorm, ya, taus[rs[0]], **kw)
+    bcb = core.BatchCore(Xg, G, gnorm, yb, taus[rs[1]], **kw)
+    env = multi.MultiBatchEnv(bca, bcb, w_task=c["w_task"], beta_max=c["beta_max"], div_max=c["div_max"])
+    if m == "rule_v2":
+        s = cfg["agent"]
+        policy = multi.rule_v2(s["beta"], s["div"], s["w_sel"], c["beta_max"], c["div_max"])
+    elif m == "random":
+        policy = multi.random_v2()
+    else:
+        raise NotImplementedError(f"method {m!r} is not supported by run_torch for version 2")
+    train_time = time.perf_counter() - t0
+    cfg["data"]["obs_stats_used"] = None
+    fp = run.env_fingerprint(cfg)
+
+    w_grid = [float(w) for w in e.get("w_grid", [0.0, 0.25, 0.5, 0.75, 1.0])]
+    batch = int(e.get("batch", 64))
+
+    def run_eval(gene_idx, kind, n):
+        return multi.evaluate_v2(policy, env, ev.make_pool_seeds(kind, n), gene_idx, kind, w_grid, batch, names=rs)
+
+    mode = e.get("mode", "legacy")
+    do_val = mode in ("val", "both") or (mode == "legacy" and e.get("val", False))
+    do_test = mode in ("test", "both", "legacy")
+    summary, frames = {}, []
+    if do_test:
+        test_df = run_eval(te, "test", e["n_test_pools"])
+        summary = ev.summarize(test_df)
+        summary["tradeoff"] = ev.tradeoff_table(test_df)
+        frames.append(test_df)
+    if do_val:
+        val_df = run_eval(va, "val", e["n_val_pools"])
+        summary["val"] = ev.summarize(val_df)
+        summary["val"]["tradeoff"] = ev.tradeoff_table(val_df)
+        frames.append(val_df)
+    if not do_test:  # top-level metrics refer to the validation partition in validation-only runs
+        summary.update({k: v for k, v in summary["val"].items() if k != "tradeoff"})
+    summary["eval_mode"], summary["evaluated_on"] = mode, [k for k, f in (("test", do_test), ("val", do_val)) if f]
+    summary.update(method=m, variant=run.variant_name(cfg), readout="+".join(rs), seed=a.seed,
+                   train_time_s=train_time, schema=3, env_fingerprint=fp, split_version=2, backend="torch")
+    write_run(Path(a.out), copy.deepcopy(cfg), pd.DataFrame(columns=EMPTY_LOG), pd.concat(frames, ignore_index=True),
+              summary)
+    print(f"{summary['variant']:<16} {summary['readout']:<5} seed={a.seed} return={summary['return_mean']:.4f} "
+          f"+-{summary['return_se_pools']:.4f} auc={summary['auc']:.4f}")
+    return summary
+
+
 def main(argv=None) -> dict:
     from l2s.torchsim import core, select, vec  # imported here so --help works without a GPU build of the package
 
@@ -52,8 +115,8 @@ def main(argv=None) -> dict:
         cfg["agent"], cfg["method"], cfg["name"] = src["agent"], src["method"], src.get("name")
     run.seed_everything(a.seed)
     c, d, e, m = cfg["env"], cfg["data"], cfg["eval"], cfg["method"]
-    if c.get("version", 1) != 1 or int(c.get("schema", 1)) != 3 or c.get("rule_set") != "v3":
-        raise ValueError("run_torch needs version 1, schema 3, rule_set v3")
+    if c.get("version", 1) not in (1, 2) or int(c.get("schema", 1)) != 3 or c.get("rule_set") != "v3":
+        raise ValueError("run_torch needs version 1 or 2, schema 3, rule_set v3")
     if int(d.get("split_version", 1)) != 2:
         raise ValueError("run_torch needs split_version 2")
     readout, dev = c["readout"], a.device
@@ -65,6 +128,11 @@ def main(argv=None) -> dict:
     tr, va, te = data.split3(len(ds.genes), d["test_frac"], d.get("val_frac", 0.25), d["split_seed"])
     dss = data.standardized_dataset(ds, tr)
     indep = d.get("independent")
+    if c.get("version", 1) == 2:
+        if indep:
+            raise NotImplementedError("run_torch: reserved (independent) screens are not supported for version 2")
+        taus = {r: data.proxy_threshold(ds.y[r], tr, c["hit_frac"]) for r in c["readouts"]}
+        return _main_v2(a, cfg, dss, tr, va, te, taus)
     if indep:  # reserved screen: training-gene feature standardisation; tau from its own calibration genes
         if not a.policy_from and m == "dqn":
             raise ValueError("independent screens are evaluation-only: pass --policy_from for learned methods")

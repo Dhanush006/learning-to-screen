@@ -90,12 +90,12 @@ def main():
     pd_rows = []
     for rule in ("rule-3", "rule-1"):
         for r in ("il2", "ifng"):
-            base = glob.glob(f"results/tc1/pred/{rule}@ridge/{r}/seed0")
+            base = glob.glob(f"results/tc1_gpu/pred/{rule}@ridge/{r}/seed0")
             if not base:
                 continue
             B = st.matrix(base, "val")
             for n in ("knn16", "knn64", "hybrid16", "hybrid64"):
-                d = st.crossed_diff(st.matrix([f"results/tc1/pred/{rule}@{n}/{r}/seed0"], "val"), B)
+                d = st.crossed_diff(st.matrix([f"results/tc1_gpu/pred/{rule}@{n}/{r}/seed0"], "val"), B)
                 pd_rows.append({"rule": "UCB β=1" if rule == "rule-3" else "greedy", "readout": r, "predictor": n, **d})
     pdf = pd.DataFrame(pd_rows)
     pdf.drop(columns=["per_seed_diff"]).to_csv(OUT / "predictor_campaigns.csv", index=False)
