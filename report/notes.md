@@ -54,3 +54,18 @@
 - Learned schedule (action share by round): early rounds use random + k-means (IFN-γ: k-means 35% at round 1 -> 4% at round 10; IL-2: random 26% -> 1%, k-means 39% -> 1%); late rounds use UCB β=1-4. Explore/diversify early, exploit late.
 - k-means alone is poor on IL-2 (0.200), yet DQN gains by using it early only. The win comes from within-campaign switching, which no fixed rule and no context-free bandit can do.
 - "Best in hindsight" is the max over 8 rules chosen on the test pools themselves, so it is optimistically biased.
+
+## Step 9: two-readout task (core_v2; 10 seeds; 200 test pools x 5 task weights)
+| | return | vs val-chosen rule | vs best rule in hindsight |
+|---|---|---|---|
+| PPO | 0.1991 ± 0.0007 | +0.003 [0.001, 0.005] | +0.001 [-0.002, 0.003] |
+| SAC | 0.1977 ± 0.0005 | +0.002 [-0.001, 0.004] | -0.001 [-0.003, 0.002] |
+| A2C (not tuned) | 0.1946 ± 0.0008 | -0.002 [-0.004, 0.001] | -0.004 [-0.006, -0.001] |
+| fixed β=2, div=1, 50/50 (val-chosen) | 0.1961 | 0 | -0.002 |
+| fixed β=1, mix = task weight | 0.1867 | -0.009 [-0.013, -0.006] | |
+| random | 0.1084 | | |
+- Best v2 rule in hindsight: β=0.5, div=1, 50/50 (0.1983).
+- PPO's gain is where IL-2 carries the weight: w=0 0.215 vs 0.208 for the val-chosen rule; at w=1 they tie (0.183 vs 0.184).
+- Trade-off figure: learned policies and the 50/50 rule form a tight cluster for every w; only "mix = task weight"
+  traces a curve, and the cluster dominates it at every w. The readouts share enough signal that hedging beats
+  specialising, so the expected trade-off largely disappears.

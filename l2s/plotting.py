@@ -17,6 +17,9 @@ LABELS = {"rule-0": "random", "rule-1": "greedy (β=0)", "rule-2": "UCB β=0.5",
           "rule-4": "UCB β=2", "rule-5": "UCB β=4", "most_uncertain": "most uncertain", "kmeans": "k-means diversity",
           "bandit": "Thompson bandit", "tabq": "tabular Q", "sarsa": "SARSA", "tabq-rich": "tabular Q (rich)",
           "dqn": "DQN", "ppo": "PPO", "a2c": "A2C", "sac": "SAC",
+          "ppo_v2": "PPO", "sac_v2": "SAC", "a2c_v2": "A2C", "random_v2": "random",
+          "rule_v2-b2-d1-w0.5": "fixed: β=2, div=1, 50/50 mix (val-chosen)",
+          "rule_v2-b1-d0-wtask": "fixed: β=1, mix = task weight",
           "dqn+km": "DQN (+k-means action)", "tabq+km": "tabular Q (+k-means)", "bandit+km": "bandit (+k-means)"}
 EXPS_DEFAULT = ("core_both", "core_k")  # main results: STRING + GenePT features
 
@@ -102,16 +105,22 @@ def fig_curves(results_root="results", out_dir="report/figures", exps=EXPS_DEFAU
 
 
 def fig_tradeoff(results_root="results", out_dir="report/figures", exps=("core_v2",), variants=None) -> Path:
-    """IFN-γ hits found vs IL-2 hits found as the task weight w changes (each point: one w, mean ± SE)."""
+    """IFN-γ hits vs IL-2 hits found as the task weight w changes (each point: one w; mean ± SE).
+
+    Learned methods: SE over 10 seeds. Fixed rules: SE over test pools. Random is far off-scale and is reported in the
+    caption instead of plotted."""
     import json
 
+    palette = {"ppo_v2": "#1f5fbf", "sac_v2": "#d9822b", "a2c_v2": "#7a4fbf",
+               "rule_v2-b2-d1-w0.5": "#2e8b57", "rule_v2-b1-d0-wtask": "#8a8a8a"}
     df = _load(results_root, exps)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    fig, ax = plt.subplots(figsize=(5.4, 4.6))
+    fig, ax = plt.subplots(figsize=(5.8, 4.8))
     rows = []
-    for v, g in df.groupby("variant"):
-        if variants and v not in variants:
+    for v in variants or sorted(df.variant.unique()):
+        g = df[df.variant == v]
+        if g.empty:
             continue
         tabs = [json.loads((Path(p) / "summary.json").read_text())["tradeoff"] for p in g.path]
         ws = sorted(tabs[0])
@@ -121,22 +130,27 @@ def fig_tradeoff(results_root="results", out_dir="report/figures", exps=("core_v
             xs, ys = xi.std(0, ddof=1) / np.sqrt(len(tabs)), yi.std(0, ddof=1) / np.sqrt(len(tabs))
         else:
             xs = np.array([tabs[0][w]["il2_se"] for w in ws]); ys = np.array([tabs[0][w]["ifng_se"] for w in ws])
-        learned = g.method.iloc[0] in ag.LEARNED
-        ax.errorbar(xi.mean(0), yi.mean(0), xerr=xs, yerr=ys, marker="o", ms=4, capsize=2, lw=2 if learned else 1,
-                    color=ACCENT if learned else None, label=_label(v))
         rows += [{"variant": v, "w_task": float(w), "il2": a, "ifng": b, "il2_se": c, "ifng_se": d}
                  for w, a, b, c, d in zip(ws, xi.mean(0), yi.mean(0), xs, ys)]
+        if v == "random_v2":
+            continue
+        learned = g.method.iloc[0] in ag.LEARNED
+        ax.errorbar(xi.mean(0), yi.mean(0), xerr=xs, yerr=ys, marker="o", ms=4, capsize=2,
+                    lw=2 if learned else 1.2, ls="-" if learned else "--", color=palette.get(v), label=_label(v))
+        if v == "rule_v2-b1-d0-wtask":
+            for w, a, b in zip(ws, xi.mean(0), yi.mean(0)):
+                if w in ("0.00", "1.00"):
+                    ax.annotate(f"w={float(w):g}", (a, b), textcoords="offset points", xytext=(6, -10), fontsize=7)
     ax.set_xlabel("IL-2 hits found (fraction)")
     ax.set_ylabel("IFN-γ hits found (fraction)")
-    ax.set_title("Two-readout trade-off (w = weight on IFN-γ)")
-    ax.legend(fontsize=7)
+    ax.set_title("Two-readout task: one point per task weight w")
+    ax.legend(fontsize=7, loc="upper left")
     fig.tight_layout()
     pd.DataFrame(rows).to_csv(out / "tradeoff.csv", index=False)
     p = out / "fig_tradeoff.pdf"
     fig.savefig(p, bbox_inches="tight")
     plt.close(fig)
     return p
-
 
 def fig_transfer(results_root="results", out_dir="report/figures", src_exp="core_both", methods=("dqn", "tabq")) -> Path:
     """Grouped bars: policy trained on the same readout vs. transferred from the other readout (mean ± SE, 10 seeds)."""
