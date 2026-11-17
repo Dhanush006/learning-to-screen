@@ -6,6 +6,10 @@ import numpy as np
 # Discrete action set of environment v1: ("random", None) or ("ucb", beta).
 RULES_V1 = [("random", None), ("ucb", 0.0), ("ucb", 0.5), ("ucb", 1.0), ("ucb", 2.0), ("ucb", 4.0)]
 RULE_NAMES = ["random", "greedy b=0", "ucb b=0.5", "ucb b=1", "ucb b=2", "ucb b=4"]
+# v1k adds k-means diversity (UCB beta=1 score, k-means over the top 10*B genes) as a 7th action.
+RULES_V1K = RULES_V1 + [("kmeans", 1.0)]
+RULE_NAMES_V1K = RULE_NAMES + ["kmeans b=1"]
+RULE_SETS = {"v1": (RULES_V1, RULE_NAMES), "v1k": (RULES_V1K, RULE_NAMES_V1K)}
 
 
 def _topk(score: np.ndarray, mask: np.ndarray, B: int) -> np.ndarray:

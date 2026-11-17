@@ -15,14 +15,15 @@ class ScreenEnv(gym.Env):
 
     def __init__(self, ds, gene_idx, readout: str = "ifng", pool: int = 3000, T: int = 10, B: int = 32,
                  members: int = 5, lam: float = 3000.0, obs_stats: ObsStats | None = None,
-                 rule_set=sel.RULES_V1):
+                 rule_set: str = "v1"):
         """ds.X must already be standardised (see data.standardized_dataset)."""
         self.readout = readout
         self.readout_names = [readout]
         self.gene_idx = np.asarray(gene_idx)
         self.core = ScreenCore(ds.X, ds.y[readout], pool, T, B, members, lam)
-        self.obs_stats, self.rule_set = obs_stats, rule_set
-        self.action_space = spaces.Discrete(len(rule_set))
+        self.obs_stats = obs_stats
+        self.rule_set, self.rule_names = sel.RULE_SETS[rule_set]
+        self.action_space = spaces.Discrete(len(self.rule_set))
         self.observation_space = spaces.Box(-np.inf, np.inf, (12,), np.float32)
 
     def _obs(self) -> np.ndarray:
@@ -39,6 +40,9 @@ class ScreenEnv(gym.Env):
         c, (kind, beta) = self.core, self.rule_set[a]
         if kind == "random":
             return sel.select_random(c.untested, c.B, c.select_rng())
+        if kind == "kmeans":  # identical to policies.rules.KMeansPolicy (same score, same rng)
+            score = np.abs(c.mu[:, 0]) + beta * c.sigma[:, 0]
+            return sel.select_kmeans(score, c.Xp, c.untested, c.B, c.select_rng())
         return sel.select_ucb(c.mu[:, 0], c.sigma[:, 0], c.untested, c.B, beta)
 
     def candidate_batches(self) -> list[np.ndarray]:
@@ -46,7 +50,7 @@ class ScreenEnv(gym.Env):
         return [self._batch(a) for a in range(len(self.rule_set))]
 
     def step(self, action):
-        return self.step_batch(self._batch(int(action)), rule=sel.RULE_NAMES[int(action)])
+        return self.step_batch(self._batch(int(action)), rule=self.rule_names[int(action)])
 
     def step_batch(self, pick: np.ndarray, rule: str = "custom"):
         """Apply an explicit batch of gene indices (used by rules that are not in the discrete action set)."""

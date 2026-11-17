@@ -91,3 +91,18 @@ def test_episode_speed(split_ds):
         best = min(best, time.perf_counter() - t)
     limit = float(__import__('os').environ.get('L2S_SPEED_LIMIT', 0.15))  # laptop target; Grace login nodes are slower
     assert best < limit, best
+
+
+def test_v1k_kmeans_action_matches_baseline(split_ds):
+    from l2s.policies.rules import KMeansPolicy
+
+    ds, tr, te = split_ds
+    env = ScreenEnv(ds, te, "ifng", pool=800, T=10, B=16, rule_set="v1k")
+    assert env.action_space.n == 7 and _env(split_ds).action_space.n == 6
+    env.reset(seed=21)
+    env.step(3)                                   # move to round 1 first
+    expected = KMeansPolicy(1.0).act(None, env)   # baseline batch, same round
+    before = env.core.lab.copy()
+    env.step(6)
+    got = np.flatnonzero(env.core.lab & ~before)
+    assert set(got) == set(expected)

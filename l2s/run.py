@@ -67,6 +67,8 @@ def variant_name(cfg: dict) -> str:
     m, a = cfg["method"], cfg["agent"]
     if m == "rule":
         return f"rule-{a['rule']}"
+    if cfg["env"].get("rule_set", "v1") == "v1k" and cfg["env"].get("version", 1) == 1:
+        return f"{m}+km"
     if m in ("tabq", "sarsa") and a.get("scheme", "proto") != "proto":
         return f"{m}-{a['scheme']}"
     if m == "rule_v2":
@@ -99,7 +101,7 @@ def build(cfg: dict):
         if v2:
             return MultiReadoutScreenEnv(dss, idx, tuple(c["readouts"]), c["w_task"] if w_task is None else w_task,
                                          obs_stats=stats, **kw)
-        return ScreenEnv(dss, idx, readout or c["readout"], obs_stats=stats, **kw)
+        return ScreenEnv(dss, idx, readout or c["readout"], obs_stats=stats, rule_set=c.get("rule_set", "v1"), **kw)
 
     stats_path = ROOT / cfg["data"]["obs_stats"]
     if stats_path.exists():
@@ -135,7 +137,8 @@ def make_policy(cfg: dict, factory_train, seed: int):
     if m == "kmeans":
         return KMeansPolicy(cfg["agent"].get("beta", 1.0)), empty
     if m == "bandit":
-        pol = ThompsonRuleBandit(persistent=cfg["agent"].get("persistent", False), seed=seed)
+        n_rules = factory_train().action_space.n
+        pol = ThompsonRuleBandit(n_rules=n_rules, persistent=cfg["agent"].get("persistent", False), seed=seed)
         log = []
         if pol.persistent and cfg["train"]["episodes"] > 0:
             env = factory_train()
