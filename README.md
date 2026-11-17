@@ -147,6 +147,26 @@ All campaign-level results use the PyTorch backend. The NumPy simulator (`python
 reference implementation; `scripts/tc1_predictor_diag.py` (fixed-prefix predictor diagnostics) uses it. A single run on CPU works the same way, for example
 `python -m l2s.run_torch --config configs/tc1/dqn.yaml --readout il2 --out results/try --device cpu`.
 
+## Policy-learning follow-up (TC2)
+
+Branch `policy-learning-followup` (from `targeted-cycle` at `13e1854`). Question, matrix and statistics were frozen
+in `report/tc2/plan.md` before any pilot result; every choice is in `report/tc2/decision_log.md`, compute in
+`report/tc2/compute_ledger.csv`, tables in `report/tc2/tables/`, figures in `report/tc2/figures/`.
+Code: `l2s/torchsim/pg.py` (REINFORCE with baseline, A2C, schedule cloning), `l2s/run_pg.py`,
+`scripts/tc2_diagnostics.py`, `scripts/tc2_eval.py`, `scripts/tc2_analysis.py`; tests `tests/test_tc2.py`.
+
+```bash
+./slurm/sync_up.sh
+sbatch --export=ALL,JOBLIST=configs/jobs/tc2/setup.txt,PER=1 --array=0-2  slurm/gpu_cmd.slurm   # clone + diagnostics + throughput
+sbatch --export=ALL,JOBLIST=configs/jobs/tc2/pilot.txt,PER=1 --array=0-15 slurm/gpu_cmd.slurm   # 16-run pilot
+sbatch --export=ALL,JOBLIST=configs/jobs/tc2/main.txt,PER=1  --array=0-19 slurm/gpu_cmd.slurm   # 20-run main matrix
+sbatch --export=ALL,JOBLIST=configs/jobs/tc2/final.txt,PER=1 --array=0-3  slurm/gpu_cmd.slurm   # frozen evaluation
+./slurm/sync_down.sh   # or: rsync -a grace:/scratch/user/dshekar/l2s/results/tc2_gpu/ results/tc2_gpu/
+.venv/bin/python scripts/tc2_analysis.py
+```
+The pilot selects the algorithm and learning rate by the rule in the plan (here A2C, lr 3e-4); `main.txt` encodes
+that choice.
+
 ## How choices were made
 
 All hyperparameters, the feature set and the "best fixed rule" baseline were chosen on validation pools drawn from

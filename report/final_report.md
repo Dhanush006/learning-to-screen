@@ -20,12 +20,13 @@ the remaining budget finds more hits than strong fixed acquisition rules. We sim
 al. (2022) IFN-γ and IL-2 CRISPR screens: a pool of 3,000 genes, 352 assays (an initial random batch of 32 and ten
 chosen batches of 32), and a hit defined as the top 5% of the pool by absolute effect. After we repaired an
 information leak in the earlier observations, no DQN controller beat a validation-tuned schedule (two random
-batches, then an upper-confidence-bound rule). On 200 held-out IL-2 campaigns, full-state Double DQN found
-+0.39 hits per campaign more than the schedule (95% CI −1.08 to +1.80), and on two reserved screens it was not
-better. Neither the value of feedback (full state against a clock-only controller) nor the value of long-horizon
-training (γ = 1 against γ = 0) was demonstrated. A change of predictor did help: a ridge model with a
-nearest-neighbour residual correction found 2.2–3.2 more IL-2 hits per campaign than ridge alone, and 0.8–1.3 more
-on a reserved screen that no choice had used.
+batches, then an upper-confidence-bound rule). A follow-up cycle tested whether this reflected a limitation of
+DQN: A2C (chosen over REINFORCE in a pilot) was initialised from an exact clone of the schedule and fine-tuned with
+the full observation. On 500 IL-2 test campaigns it found +0.37 hits per campaign more than the schedule (95% CI
+−0.40 to +1.11): a gain of two or more hits is excluded, and the interval lies within our ±2-hit margin of practical
+equivalence. Its ablations with clock-only input or γ = 0 drifted to a purely greedy rule and lost about 1.2 hits.
+A change of predictor did help: a ridge model with a nearest-neighbour residual correction found 2.2–3.2 more IL-2
+hits per campaign than ridge alone, and 0.8–1.3 more on a screen that no choice had used.
 
 ## 1. Introduction
 
@@ -183,7 +184,71 @@ All final stages ran on A100 GPUs: about 1.6 GPU run-hours in total, including 5
 0.20 GPU run-hours, whereas the same work on CPU had used 15.0 CPU run-hours with only 18 of 31 runs finished.
 Ledger: `report/targeted_cycle_plan.md`.
 
-## 6. Corrections to earlier claims
+## 6. Follow-up: can policy-gradient learners improve on the schedule? (TC2)
+
+**Question (frozen before any pilot, `report/tc2/plan.md`).** On IL-2 campaigns, can an on-policy learner
+initialised from the successful schedule improve final hit discovery over it, with predictor, information, actions
+and the 352-assay budget fixed? The controller chooses one of the same 8 rules per round from the legal summary
+observation; this is partially observed sequential design, and the summary is not a proven sufficient belief state.
+
+**Why these algorithms.** The action space is small and discrete, so REINFORCE (Monte Carlo policy gradient with a
+learned baseline) and A2C (one-step TD actor-critic) are the natural alternatives to DQN. Value or policy
+iteration would need a tractable transition model, and DDPG targets continuous actions.
+
+**Methods.** Categorical actor and separate critic (2 × 64); 16 parallel training campaigns per update (160
+transitions); detached advantages standardised per update; entropy 0.01; gradient clip 1.0; reward × 100; γ = 1
+(γ = 0 for the myopic ablation). A clone of the schedule was fitted to 200 training campaigns with clock-only
+inputs and an ε-soft target (0.9 teacher + 0.1 uniform); its greedy actions reproduced the schedule in all 10
+rounds on 50 validation campaigns, with identical genes and returns. Tests check the information boundary for both
+actors, the action mapping, terminal masks, detached advantages and a toy delayed-reward problem. The toy showed
+that a one-step TD critic cannot credit delayed reward when the state does not record the earlier action.
+
+**Pilot (validation, 16 runs, 1,000 episodes).** Mean incremental hits over initialisations and seeds: A2C lr 3e-4
+37.80, REINFORCE lr 1e-3 37.78, A2C lr 1e-3 37.60, REINFORCE lr 3e-4 37.48. By the frozen rule A2C lr 3e-4 was
+selected; the 0.02-hit margin means this is not evidence that A2C is better. Clone initialisation beat scratch in
+every cell.
+
+**Main comparison (A2C, 5 seeds × 4,000 episodes, 250 updates per run; IL-2 test, 500 paired campaigns).**
+
+| Method | Incremental hits | Total hits (of 150) | Recall | Hits per assay (÷ 352) | AUC of recall vs assays |
+|---|---|---|---|---|---|
+| Schedule (= greedy clone) | 36.77 | 38.32 | 0.255 | 0.109 | 0.126 |
+| Warm full, γ = 1 (primary) | 37.14 | 38.69 | 0.258 | 0.110 | 0.135 |
+| Scratch full | 35.69 | 37.23 | 0.248 | 0.106 | 0.130 |
+| Warm clock-only | 35.89 | 37.44 | 0.250 | 0.106 | 0.130 |
+| Warm myopic, γ = 0 | 35.90 | 37.45 | 0.250 | 0.106 | 0.130 |
+| Random | 16.19 | 17.74 | 0.118 | 0.050 | 0.064 |
+
+| Contrast (incremental hits, 95% CI) | Estimate | Reading |
+|---|---|---|
+| **Warm full − schedule (primary)** | **+0.37 [−0.40, 1.11]** | excludes a gain of $\geq$ 2 hits; inside the ±2 equivalence margin |
+| Warm full − frozen clone (RL fine-tuning) | +0.37 [−0.40, 1.11] | identical to the primary, because the greedy clone equals the schedule |
+| Warm full − scratch full (initialisation) | +1.45 [0.63, 2.24] | positive (exploratory) |
+| Warm full − warm clock (access to feedback) | +1.24 [0.53, 1.97] | positive (exploratory) |
+| Warm full − warm myopic (delayed returns) | +1.24 [0.52, 1.97] | positive (exploratory) |
+| Warm full − random | +20.95 [20.14, 21.72] | end-to-end benefit, not an RL contribution |
+
+Per-seed primary differences were all small and positive (+0.29 to +0.45). Secondary contrasts are exploratory and
+unadjusted. Their causal reading is narrow: the clock-only and myopic ablations both converged to "UCB β = 1 every
+round", which is 0.9 hits *below* the schedule, while warm full kept early random exploration (58% of round-1 and
+19% of round-2 campaigns) and otherwise used UCB β = 1. So feedback and delayed returns mattered for *keeping* the
+schedule's exploration during fine-tuning; they did not produce a policy clearly better than the schedule.
+Learned policies had a higher AUC (0.130–0.135 vs 0.126) because they explore less early; this secondary metric
+does not change the primary endpoint.
+
+**Transfer (known screens, 200 campaigns, policies unchanged, vs the same IL-2 schedule).** IFN-γ +0.48
+[−0.44, 1.39] (also +0.18 [−0.73, 1.11] vs the stronger native IFN-γ schedule); tau +0.87 [0.21, 1.55]; SARS-CoV-2
+−0.17 [−0.86, 0.51]. These screens were evaluated in TC1 and tau's threshold uses its calibration labels, so these
+are follow-up results, not untouched tests.
+
+**Compute.** 96,732 training campaign-equivalents and 1.17 GPU run-hours (cap 100,000 and 6), all runs complete
+(`report/tc2/compute_ledger.csv`).
+
+![TC2 contrasts on IL-2 test pools (95% CI); dashed lines mark the ±2-hit margin.](tc2/figures/fig_tc2_contrasts.pdf){width=70%}
+
+![Learning diagnostics: training return, entropy, and the greedy warm-full action share by round.](tc2/figures/fig_learning_diagnostics.pdf){width=100%}
+
+## 7. Corrections to earlier claims
 
 - The earlier DQN gains (for example +0.010 recall over the validation-chosen rule) used observations that depend on
   unmeasured outcomes. We do not combine them with the corrected results; they remain historical in the repository.
@@ -194,39 +259,43 @@ Ledger: `report/targeted_cycle_plan.md`.
 - Similar scores after transfer between two related cytokine readouts are not evidence of generalisation to
   arbitrary screens. The reserved-screen results above are the relevant test, and there the learned policies were
   not better than simple rules.
+- The TC1 DQN contrasts full-state − clock-only (+0.79) and full-state − myopic (−0.28) are **validation**
+  comparisons (100 validation campaigns, 3 seeds); TC1 did not compute them on test pools.
 - The earlier two-readout results used a selection branch that reversed rankings at zero diversity; the corrected
   analysis is in Section 5.5. Earlier PPO, A2C and SAC two-readout numbers are withdrawn.
 
-## 7. Discussion
+## 8. Discussion
 
-**What works.** Local evidence helps: borrowing honest residuals from similar measured genes improves every
-acquisition rule, on the main readout and on an untouched screen. A short random warm-up before UCB is a strong,
-cheap baseline.
+| Finding | Evidence | Status |
+|---|---|---|
+| 1. Predictor improvement (hybrid vs ridge, same rule) | +2.2 to +3.2 IL-2 test hits; +0.8 to +1.3 on tau | supported |
+| 2. End-to-end benefit over random | schedule +20.6 [19.8, 21.4] IL-2 test hits | supported (not an RL result) |
+| 3. Reproducing a good strategy by imitation | clone = schedule in all rounds; identical genes | supported (imitation, not RL discovery) |
+| 4. RL improvement over the schedule (primary) | A2C warm full +0.37 [−0.40, 1.11]; DQN (TC1) +0.39 [−1.08, 1.80] | not shown; a $\geq$ 2-hit gain is excluded for A2C |
+| 4a. Value of feedback / delayed returns | ablations lost exploration and fell below the schedule | they help keep exploration during fine-tuning; no gain beyond the schedule |
 
-**What did not improve.** Full-state DQN, myopic DQN and a clock-only DQN all matched the tuned schedule within
-about one hit, and none passed the +1-hit threshold. With these features, the campaign state does not carry enough
-predictable information about which proposal will pay off. The added hit-ranking selector was weaker than UCB.
+**What works.** Local evidence in the predictor, a short random warm-up before UCB, and imitation of that schedule.
 
-**What remains unestablished.** Whether feedback-dependent or long-horizon RL helps on this task; whether any gain
-holds for screens that differ more from the training data; and calibrated hit probabilities, which a five-member
-bootstrap ensemble cannot provide.
+**What did not improve.** Neither DQN (TC1) nor A2C or REINFORCE (TC2) learned a controller clearly better than the
+schedule. With this 8-rule action set and this summary observation, the schedule is close to what these learners
+can reach; there is no guarantee that a learnable advantage exists in this action space. Privileged single-step
+deviations in hindsight beat the schedule's action by 5–12 hits on training campaigns, but that spread reflects
+outcomes the policy cannot observe.
 
-**Objective status: partially met.** We built a corrected, reproducible RL environment and answered the question
-with matched controls. The answer is negative for RL and positive for the predictor.
+**Remaining uncertainty.** Five training seeds per condition; one study's IL-2 screen for training; test genes and
+both extra screens were inspected before; pools overlap within one gene universe, so they are conditional
+simulator replications, not independent screens; offline screen replay is not prospective validation.
 
-**Limitations.** Three training seeds per learned method; one study's two readouts for training; test genes already
-inspected in earlier cycles (the reserved screens are the only untouched evaluation); simulator campaigns reveal
-averaged screen values, not noisy repeated measurements.
+**Objective status: partially met.** We built a corrected, reproducible environment, compared three RL learning
+mechanisms fairly against strong rules, and established a predictor contribution. RL superiority was not shown.
 
-**Future work.** (1) A candidate-level policy that scores genes directly, which the batched GPU simulator now makes
-affordable. (2) Training across several screens, so that a policy can learn screen-independent behaviour.
-
-## 8. Individual roles
+## 9. Individual roles
 
 To be completed by the authors.
 
-## 9. Reproduction
+## 10. Reproduction
 
+TC2: `report/tc2/plan.md`, `decision_log.md`, `compute_ledger.csv`, `tables/`, `configs/tc2/`, `configs/jobs/tc2/`.
 All runs, configs, seeds and gene manifests are in the repository (`README.md`, `configs/tc1/`,
 `configs/jobs/tc1/`, `data/manifests/`). The decision log `report/tc1/decision_log.md` lists every choice with
 its evidence. `scripts/tc1_final_analysis.py` rebuilds the results table and figures from saved runs.
