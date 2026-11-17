@@ -69,3 +69,8 @@
 - Trade-off figure: learned policies and the 50/50 rule form a tight cluster for every w; only "mix = task weight"
   traces a curve, and the cluster dominates it at every w. The readouts share enough signal that hedging beats
   specialising, so the expected trade-off largely disappears.
+
+## Step 12: fresh-clone reproducibility check (Grace job 20563797)
+- Fresh `git clone`, new conda env, data downloaded by `scripts/download_data.sh` only (2.0 GB), caches rebuilt.
+- Same gene counts and sanity-check genes; 36/36 tests pass (L2S_SPEED_FACTOR=6); smoke run passes.
+- Reference numbers reproduced exactly on 200 test pools (IFN-γ): random 0.1082, UCB β=1 0.1571.
