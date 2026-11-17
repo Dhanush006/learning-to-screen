@@ -39,3 +39,34 @@ Ridge baselines: IL-2 33.3 (UCB β=1) and 32.4 (greedy) incremental hits; IFN-γ
 Calibration is poor for every predictor (2σ coverage 0.19–0.38), so ensemble spreads are heuristics, not
 probabilities. Neighbour hit enrichment (hit rate of untested genes whose most similar measured gene is a hit,
 over the base rate) is 1.4–1.5 for IL-2 and 1.1–1.3 for IFN-γ: local evidence is real but modest.
+
+## Backend switch (after stage 1)
+
+| # | Decision | Evidence |
+|---|---|---|
+| 8 | Move all later stages to a batched PyTorch simulator (`l2s/torchsim/`, `l2s/run_torch.py`) on Grace A100s | The laptop scaled poorly (0.75 s/episode alone, 3.5 s with 8 parallel jobs). On one A100, 640 DQN training episodes took 47 s and a 100-pool evaluation about 3 s. |
+| 9 | Never pair NumPy-backend and PyTorch-backend runs in one comparison | Same 100 validation pools, UCB β=1: means agree (37.46 vs 37.49 incremental hits) but only 8% of pools have identical trajectories (float32 tie flips cascade). Stage 1 (predictor choice) used NumPy; every stage after it uses PyTorch. |
+| 10 | The PyTorch path keeps the information boundary | Changing unmeasured outcomes changes evaluator truth but leaves all proposals and features identical (check run on 3 campaigns after 2 batches). |
+
+## Stage 2-3: fixed portfolio and schedules (validation, PyTorch backend, hybrid k=16)
+
+Incremental hits per campaign over 100 validation pools (pool-level SE about 0.9 for IL-2, 0.6 for IFN-γ).
+
+| Method | IL-2 | IFN-γ |
+|---|---|---|
+| **schedule: random for 2 rounds, then UCB** | **38.55** (UCB β=1) | **24.57** (UCB β=2) |
+| best single rule | 37.81 (UCB β=0.5) | 23.99 (UCB β=4) |
+| UCB β=1 | 37.49 | 23.40 |
+| local k=16 | 37.06 | 22.32 |
+| Thompson bandit, proxy feedback | 36.87 | 22.35 |
+| greedy | 36.64 | 23.15 |
+| hit-rank estimate | 35.50 | 22.88 |
+| k-means diversity | 31.41 | 22.73 |
+| most uncertain | 27.59 | 22.96 |
+| random | 16.68 | 16.21 |
+
+| # | Decision | Evidence |
+|---|---|---|
+| 11 | Deployable baseline per readout = the validation-best schedule: IL-2 `sched-e0-s2-l3`, IFN-γ `sched-e0-s2-l4` | Table above (27 schedules + 11 single selectors) |
+| 12 | Drop the hit-rank estimate from the action set | Below plain UCB β=1 on both readouts as a standalone selector |
+| 13 | Keep local k=16 as the one added proposal; frozen 8-action set [random, UCB 0/0.5/1/2/4, k-means, local16] | Within one SE of the best single IL-2 rule and a different mechanism (neighbourhood expansion) |
