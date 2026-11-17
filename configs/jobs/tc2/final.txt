@@ -1,0 +1,4 @@
+python scripts/tc2_eval.py --screen il2 --n_pools 500 --policies configs/jobs/tc2/eval_policies.json --out_root results/tc2_gpu/final --device cuda
+python scripts/tc2_eval.py --screen ifng --n_pools 200 --policies configs/jobs/tc2/eval_policies.json --out_root results/tc2_gpu/final --device cuda
+python scripts/tc2_eval.py --screen tau --n_pools 200 --policies configs/jobs/tc2/eval_policies.json --out_root results/tc2_gpu/final --device cuda
+python scripts/tc2_eval.py --screen sars --n_pools 200 --policies configs/jobs/tc2/eval_policies.json --out_root results/tc2_gpu/final --device cuda

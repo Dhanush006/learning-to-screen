@@ -1,0 +1,225 @@
+[
+ {
+  "name": "schedule",
+  "kind": "schedule",
+  "early": 0,
+  "switch": 2,
+  "late": 3
+ },
+ {
+  "name": "random",
+  "kind": "random"
+ },
+ {
+  "name": "clone",
+  "kind": "clone",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "schedule_native_ifng",
+  "kind": "schedule",
+  "early": 0,
+  "switch": 2,
+  "late": 4,
+  "screens": [
+   "ifng"
+  ]
+ },
+ {
+  "name": "scratch_full",
+  "kind": "ckpt",
+  "seed": 10,
+  "path": "results/tc2_gpu/main/scratch_full/il2/seed10",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "scratch_full",
+  "kind": "ckpt",
+  "seed": 11,
+  "path": "results/tc2_gpu/main/scratch_full/il2/seed11",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "scratch_full",
+  "kind": "ckpt",
+  "seed": 12,
+  "path": "results/tc2_gpu/main/scratch_full/il2/seed12",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "scratch_full",
+  "kind": "ckpt",
+  "seed": 13,
+  "path": "results/tc2_gpu/main/scratch_full/il2/seed13",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "scratch_full",
+  "kind": "ckpt",
+  "seed": 14,
+  "path": "results/tc2_gpu/main/scratch_full/il2/seed14",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_full",
+  "kind": "ckpt",
+  "seed": 10,
+  "path": "results/tc2_gpu/main/warm_full/il2/seed10",
+  "screens": [
+   "il2",
+   "ifng",
+   "tau",
+   "sars"
+  ]
+ },
+ {
+  "name": "warm_full",
+  "kind": "ckpt",
+  "seed": 11,
+  "path": "results/tc2_gpu/main/warm_full/il2/seed11",
+  "screens": [
+   "il2",
+   "ifng",
+   "tau",
+   "sars"
+  ]
+ },
+ {
+  "name": "warm_full",
+  "kind": "ckpt",
+  "seed": 12,
+  "path": "results/tc2_gpu/main/warm_full/il2/seed12",
+  "screens": [
+   "il2",
+   "ifng",
+   "tau",
+   "sars"
+  ]
+ },
+ {
+  "name": "warm_full",
+  "kind": "ckpt",
+  "seed": 13,
+  "path": "results/tc2_gpu/main/warm_full/il2/seed13",
+  "screens": [
+   "il2",
+   "ifng",
+   "tau",
+   "sars"
+  ]
+ },
+ {
+  "name": "warm_full",
+  "kind": "ckpt",
+  "seed": 14,
+  "path": "results/tc2_gpu/main/warm_full/il2/seed14",
+  "screens": [
+   "il2",
+   "ifng",
+   "tau",
+   "sars"
+  ]
+ },
+ {
+  "name": "warm_clock",
+  "kind": "ckpt",
+  "seed": 10,
+  "path": "results/tc2_gpu/main/warm_clock/il2/seed10",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_clock",
+  "kind": "ckpt",
+  "seed": 11,
+  "path": "results/tc2_gpu/main/warm_clock/il2/seed11",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_clock",
+  "kind": "ckpt",
+  "seed": 12,
+  "path": "results/tc2_gpu/main/warm_clock/il2/seed12",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_clock",
+  "kind": "ckpt",
+  "seed": 13,
+  "path": "results/tc2_gpu/main/warm_clock/il2/seed13",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_clock",
+  "kind": "ckpt",
+  "seed": 14,
+  "path": "results/tc2_gpu/main/warm_clock/il2/seed14",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_myopic",
+  "kind": "ckpt",
+  "seed": 10,
+  "path": "results/tc2_gpu/main/warm_myopic/il2/seed10",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_myopic",
+  "kind": "ckpt",
+  "seed": 11,
+  "path": "results/tc2_gpu/main/warm_myopic/il2/seed11",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_myopic",
+  "kind": "ckpt",
+  "seed": 12,
+  "path": "results/tc2_gpu/main/warm_myopic/il2/seed12",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_myopic",
+  "kind": "ckpt",
+  "seed": 13,
+  "path": "results/tc2_gpu/main/warm_myopic/il2/seed13",
+  "screens": [
+   "il2"
+  ]
+ },
+ {
+  "name": "warm_myopic",
+  "kind": "ckpt",
+  "seed": 14,
+  "path": "results/tc2_gpu/main/warm_myopic/il2/seed14",
+  "screens": [
+   "il2"
+  ]
+ }
+]

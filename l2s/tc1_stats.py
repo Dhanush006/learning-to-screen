@@ -40,8 +40,10 @@ def matrix(run_dirs, split: str, metric: str = "incremental_hits") -> pd.DataFra
     return pd.DataFrame([per_pool(d, split, metric) for d in run_dirs])
 
 
-def crossed_diff(A: pd.DataFrame, B: pd.DataFrame, n_boot: int = 4000, seed: int = 0) -> dict:
-    """Mean of (A - B) over shared pools, with a crossed bootstrap CI (pools paired; seeds resampled per method)."""
+def crossed_diff(A: pd.DataFrame, B: pd.DataFrame, n_boot: int = 4000, seed: int = 0,
+                 paired_seeds: bool = False) -> dict:
+    """Mean of (A - B) over shared pools, with a crossed bootstrap CI (pools paired; seeds resampled per method).
+    paired_seeds=True (TC2): A and B rows are the same training seeds in the same order, resampled jointly."""
     pools = A.columns.intersection(B.columns)
     a, b = A[pools].values, B[pools].values
     est = float(a.mean() - b.mean())
@@ -51,9 +53,14 @@ def crossed_diff(A: pd.DataFrame, B: pd.DataFrame, n_boot: int = 4000, seed: int
     for i in range(n_boot):
         p = rng.integers(0, P, P)
         sa = rng.integers(0, a.shape[0], a.shape[0])
-        sb = rng.integers(0, b.shape[0], b.shape[0])
+        sb = sa if paired_seeds else rng.integers(0, b.shape[0], b.shape[0])
         bs[i] = a[np.ix_(sa, p)].mean() - b[np.ix_(sb, p)].mean()
-    per_seed = (a.mean(axis=1) - b.mean()).tolist() if b.shape[0] == 1 else None
+    if b.shape[0] == 1:
+        per_seed = (a.mean(axis=1) - b.mean()).tolist()
+    elif paired_seeds:
+        per_seed = (a.mean(axis=1) - b.mean(axis=1)).tolist()
+    else:
+        per_seed = None
     return {"diff": est, "ci_lo": float(np.percentile(bs, 2.5)), "ci_hi": float(np.percentile(bs, 97.5)),
             "n_pools": int(P), "seeds_a": int(a.shape[0]), "seeds_b": int(b.shape[0]),
             "a_mean": float(a.mean()), "b_mean": float(b.mean()), "per_seed_diff": per_seed}
