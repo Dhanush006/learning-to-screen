@@ -70,6 +70,19 @@ class RandomBatchPolicy:
         return sel.select_random(c.untested, c.B, c.select_rng())
 
 
+class SchedulePolicy:
+    """Fixed schedule: action `early` for the first `switch` chosen batches, then action `late`."""
+    returns_batch = False
+
+    def __init__(self, early: int, switch: int, late: int):
+        self.early, self.switch, self.late = int(early), int(switch), int(late)
+
+    def reset(self) -> None: ...
+
+    def act(self, obs, env):
+        return self.early if env.core.t < self.switch else self.late
+
+
 class CallablePolicy:
     """Adapter: wraps fn(obs, env) -> action (used for learned agents)."""
     returns_batch = False

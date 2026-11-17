@@ -100,6 +100,46 @@ def split(n: int, test_frac: float = 0.3, seed: int = 0) -> tuple[np.ndarray, np
     return np.sort(perm[n_test:]), np.sort(perm[:n_test])
 
 
+MANIFEST_DIR = Path("data/manifests")
+
+
+def split3(n: int, test_frac: float = 0.3, val_frac: float = 0.25, seed: int = 0):
+    """Split version 2: (train, val, test). Test = exactly the split() test genes (unchanged since cycle 1, so already
+    inspected); validation genes are carved out of the old training genes and never used to train policies."""
+    tr_old, te = split(n, test_frac, seed)
+    perm = np.random.default_rng([seed, 2]).permutation(tr_old)
+    n_val = int(round(n * val_frac))
+    return np.sort(perm[n_val:]), np.sort(perm[:n_val]), te
+
+
+def file_md5(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_manifests(ds: Dataset, parts: dict, tag: str, tau: dict, extra: dict) -> Path:
+    """Gene-ID manifests (one gene per line) plus a JSON record with sizes, tau and fingerprints."""
+    import json
+
+    MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
+    for name, idx in parts.items():
+        (MANIFEST_DIR / f"{tag}_{name}.txt").write_text("\n".join(map(str, ds.genes[idx])) + "\n")
+    rec = {"tag": tag, "sizes": {k: int(len(v)) for k, v in parts.items()}, "tau": tau, **extra}
+    p = MANIFEST_DIR / f"{tag}.json"
+    p.write_text(json.dumps(rec, indent=2))
+    return p
+
+
+def proxy_threshold(y: np.ndarray, train_idx: np.ndarray, hit_frac: float = 0.05) -> float:
+    """Training-fixed |y| threshold for observable 'proxy hits' (never computed from a campaign's unmeasured pool)."""
+    return float(np.quantile(np.abs(y[train_idx]), 1 - hit_frac))
+
+
 def standardize(X: np.ndarray, fit_idx: np.ndarray):
     mean = X[fit_idx].mean(axis=0)
     std = X[fit_idx].std(axis=0) + 1e-8

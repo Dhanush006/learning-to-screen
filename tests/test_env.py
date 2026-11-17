@@ -7,7 +7,7 @@ from l2s.envs.screen_env import ScreenEnv
 
 def _env(split_ds, readout="ifng", **kw):
     ds, tr, te = split_ds
-    return ScreenEnv(ds, te, readout, **kw)
+    return ScreenEnv(ds, te, readout, tau=0.4, **kw)
 
 
 def _run(env, actions, seed):
@@ -97,7 +97,7 @@ def test_v1k_kmeans_action_matches_baseline(split_ds):
     from l2s.policies.rules import KMeansPolicy
 
     ds, tr, te = split_ds
-    env = ScreenEnv(ds, te, "ifng", pool=800, T=10, B=16, rule_set="v1k")
+    env = ScreenEnv(ds, te, "ifng", pool=800, T=10, B=16, rule_set="v1k", tau=0.4)
     assert env.action_space.n == 7 and _env(split_ds).action_space.n == 6
     env.reset(seed=21)
     env.step(3)                                   # move to round 1 first

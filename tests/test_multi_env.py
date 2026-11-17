@@ -7,7 +7,7 @@ from l2s.policies.rules import FixedV2Policy
 
 def _env(split_ds, **kw):
     ds, tr, te = split_ds
-    return MultiReadoutScreenEnv(ds, te, **kw)
+    return MultiReadoutScreenEnv(ds, te, tau=[0.4, 0.4], **kw)
 
 
 def test_check_env(split_ds):

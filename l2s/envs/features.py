@@ -14,7 +14,8 @@ def _topb(x: np.ndarray, mask: np.ndarray, B: int) -> np.ndarray:
 
 
 def featurize_v1(c: ScreenCore, r: int = 0) -> np.ndarray:
-    """12 features for readout column r."""
+    """SCHEMA 1 (historical, PRIVILEGED): 12 features for readout r. Entries 2-4 use the pool-relative true hits,
+    which depend on unmeasured outcomes. Kept only to reproduce earlier results; never used in schema 3."""
     m = c.untested
     mu, sd = np.abs(c.mu[:, r]), c.sigma[:, r]
     ylab = c.Yp[c.lab, r]
@@ -37,6 +38,82 @@ def featurize_v1(c: ScreenCore, r: int = 0) -> np.ndarray:
         r2,
     ]
     return np.array(f, dtype=np.float32)
+
+
+def _rank_corr(a: np.ndarray, b: np.ndarray) -> float:
+    if len(a) < 3 or a.std() == 0 or b.std() == 0:
+        return 0.0
+    ra, rb = np.argsort(np.argsort(a)), np.argsort(np.argsort(b))
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def featurize_v3(c: ScreenCore, r: int = 0, proposals=None) -> np.ndarray:
+    """SCHEMA 3 (legal) features for readout r. Uses only measured outcomes, predictions from the measured set, the
+    training-fixed threshold tau, and the batch proposals. Layout:
+      0 t/T, 1 budget left, 2 last-batch proxy-hit rate/0.25, 3 measured proxy-hit rate/0.25,
+      4 proxy hits / (hit_frac * pool), 5-11 model statistics (as schema 1 entries 5-11),
+      12 premeasurement mean |y - mu_pre| / sd(y_lab) for the last batch (0 before any model),
+      13 premeasurement rank correlation of |mu_pre| and |y| for the last batch,
+      14 neighbour support: mean over the top-B candidates of their max cosine to a measured gene,
+      [15 hybrid predictor only: mean |local correction| over the top-B candidates / sd(y_lab)],
+      then for each proposal: mean |mu| of its batch / mean |mu| of untested genes, and its mean pairwise cosine."""
+    m = c.untested
+    mu, sd = np.abs(c.mu[:, r]), c.sigma[:, r]
+    ylab = c.Yp[c.lab, r]
+    sy, ay = ylab.std() + 1e-9, np.abs(ylab).mean() + 1e-9
+    mu_u, sd_u = mu[m], sd[m]
+    top_mu, top_sd = _topb(mu, m, c.B), _topb(sd, m, c.B)
+    r2 = float(np.clip(c.sur.insample_r2()[r], 0.0, 1.0))
+    tau = c.tau[r]
+    last_y = c.Yp[c.last_pick, r]
+    if c.pre_mu is None:
+        mae, rc = 0.0, 0.0
+    else:
+        mae = float(np.abs(last_y - c.pre_mu[:, r]).mean() / sy)
+        rc = _rank_corr(np.abs(c.pre_mu[:, r]), np.abs(last_y))
+    support = float(c.sur.cosine()[top_mu].max(axis=1).mean())
+    f = [
+        c.t / c.T,
+        (c.T - c.t) / c.T,
+        min(float((np.abs(last_y) >= tau).mean()) / 0.25, 1.0),
+        min(float((np.abs(ylab) >= tau).mean()) / 0.25, 1.0),
+        float((np.abs(ylab) >= tau).sum()) / (c.hit_frac * c.pool),
+        mu_u.mean() / ay,
+        mu_u.std() / sy,
+        sd_u.mean() / sy,
+        mu[top_mu].mean() / (mu_u.mean() + 1e-9),
+        sd[top_sd].mean() / (sd_u.mean() + 1e-9),
+        len(np.intersect1d(top_mu, top_sd)) / c.B,
+        r2,
+        mae,
+        rc,
+        support,
+    ]
+    if c.sur.predictor == "hybrid":
+        f.append(float(np.abs(c.sur.last_correction[top_mu, r]).mean() / sy))
+    for b in proposals or []:
+        Z = c.Xn[b]
+        G = Z @ Z.T
+        f.append(float(mu[b].mean() / (mu_u.mean() + 1e-9)))
+        f.append(float((G.sum() - np.trace(G)) / (len(b) * (len(b) - 1))))
+    return np.array(f, dtype=np.float32)
+
+
+def featurize_round(c: ScreenCore) -> np.ndarray:
+    """Round-only control: the controller sees the clock and the budget, nothing about the campaign."""
+    return np.array([c.t / c.T, (c.T - c.t) / c.T], dtype=np.float32)
+
+
+def featurize_v2_legal(c: ScreenCore, w_task: float) -> np.ndarray:
+    """Schema-3 two-readout features: legal base features for both readouts (symmetric subset), w_task, and the
+    correlation of the two readouts' predictions on untested genes."""
+    a = featurize_v3(c, 0)
+    b = featurize_v3(c, 1)
+    keep = [2, 3, 4, 5, 6, 7, 11, 12, 13]
+    m = c.untested
+    x, y = c.mu[m, 0], c.mu[m, 1]
+    corr = float(np.corrcoef(x, y)[0, 1]) if x.std() > 0 and y.std() > 0 else 0.0
+    return np.concatenate([a[:15], b[keep], np.array([w_task, corr], np.float32)]).astype(np.float32)
 
 
 class ObsStats:

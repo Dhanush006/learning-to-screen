@@ -8,7 +8,7 @@ from l2s.policies.rules import FixedRulePolicy
 
 def _factory(split_ds):
     ds, tr, te = split_ds
-    return lambda: ScreenEnv(ds, te, "ifng", pool=800, T=10, B=16)
+    return lambda: ScreenEnv(ds, te, "ifng", pool=800, T=10, B=16, tau=0.4)
 
 
 def test_pairing_and_summary(split_ds):

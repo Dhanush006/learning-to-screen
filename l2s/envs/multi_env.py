@@ -11,7 +11,7 @@ from gymnasium import spaces
 
 from l2s.envs import selection as sel
 from l2s.envs.core import ScreenCore
-from l2s.envs.features import ObsStats, featurize_v2
+from l2s.envs.features import ObsStats, featurize_v2, featurize_v2_legal
 
 
 class MultiReadoutScreenEnv(gym.Env):
@@ -20,14 +20,18 @@ class MultiReadoutScreenEnv(gym.Env):
 
     def __init__(self, ds, gene_idx, readouts=("ifng", "il2"), w_task="uniform", pool: int = 3000, T: int = 10,
                  B: int = 32, members: int = 5, lam: float = 3000.0, beta_max: float = 4.0, div_max: float = 2.0,
-                 obs_stats: ObsStats | None = None):
+                 obs_stats: ObsStats | None = None, hit_frac: float = 0.05, init_batch=True, tau=None,
+                 predictor: str = "ridge", k: int = 16, shrink: float = 2.0, schema: int = 3):
         self.readout_names = list(readouts)
         self.gene_idx = np.asarray(gene_idx)
         Y = np.stack([ds.y[r] for r in readouts], axis=1)
-        self.core = ScreenCore(ds.X, Y, pool, T, B, members, lam)
+        if schema == 3 and tau is None:
+            raise ValueError("schema 3 needs tau for both readouts")
+        self.schema = schema
+        self.core = ScreenCore(ds.X, Y, pool, T, B, members, lam, hit_frac, tau, init_batch, predictor, k, shrink)
         self.w_mode, self.beta_max, self.div_max, self.obs_stats = w_task, beta_max, div_max, obs_stats
         self.action_space = spaces.Box(-1.0, 1.0, (3,), np.float32)
-        self.observation_space = spaces.Box(-np.inf, np.inf, (17,), np.float32)
+        self.observation_space = spaces.Box(-np.inf, np.inf, (17 if schema == 1 else 26,), np.float32)
         self.w_task = 0.5
 
     def decode(self, action) -> tuple[float, float, float]:
@@ -35,7 +39,8 @@ class MultiReadoutScreenEnv(gym.Env):
         return (a[0] + 1) / 2 * self.beta_max, (a[1] + 1) / 2 * self.div_max, (a[2] + 1) / 2
 
     def _obs(self) -> np.ndarray:
-        self.raw_obs = featurize_v2(self.core, self.w_task)
+        self.raw_obs = (featurize_v2(self.core, self.w_task) if self.schema == 1
+                        else featurize_v2_legal(self.core, self.w_task))
         return self.obs_stats.normalize(self.raw_obs) if self.obs_stats else self.raw_obs
 
     def reset(self, seed=None, options=None):
@@ -58,8 +63,8 @@ class MultiReadoutScreenEnv(gym.Env):
         score = mu_c + beta * sd_c
         m = c.untested
         score = (score - score[m].mean()) / (score[m].std() + 1e-9)  # z-score so div has a fixed meaning
-        if div <= 0:
-            return sel.select_ucb(score, np.zeros_like(score), m, c.B, 0.0)
+        if div <= 0:  # rank by the constructed score itself (the |.| of select_ucb would reverse low scores)
+            return sel.select_top(score, m, c.B)
         return sel.select_diverse_penalty(score, c.Xn, m, c.B, div)
 
     def step(self, action):
@@ -71,6 +76,9 @@ class MultiReadoutScreenEnv(gym.Env):
         frac = new / c.n_hits
         reward = float(self.w_task * frac[0] + (1 - self.w_task) * frac[1])
         obs = self._obs()
-        info = {"new_hits": float(new[0]), "new_hits_r": new.tolist(), "cum_found": c.found.tolist(),
-                "batch_hit_rate": float(c.last_hits[0]), "rule": rule, "raw_obs": self.raw_obs, "w_task": self.w_task}
+        observed = {"proxy_hits": c.proxy_hits(pick).tolist() if c.tau is not None else None, "rule": rule,
+                    "raw_obs": self.raw_obs, "batch": np.asarray(pick), "w_task": self.w_task}
+        ev = {"new_hits": float(new[0]), "new_hits_r": new.tolist(), "cum_found": c.found.tolist(),
+              "batch_hit_rate": float(c.last_hits[0])}
+        info = {"observed": observed, "eval": ev, **ev, "rule": rule, "raw_obs": self.raw_obs, "w_task": self.w_task}
         return obs, reward, c.done, False, info

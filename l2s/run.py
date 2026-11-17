@@ -64,6 +64,8 @@ def seed_everything(seed: int) -> None:
 
 
 def variant_name(cfg: dict) -> str:
+    if cfg.get("name"):
+        return str(cfg["name"])
     m, a = cfg["method"], cfg["agent"]
     if m == "rule":
         return f"rule-{a['rule']}"
@@ -82,32 +84,66 @@ def variant_name(cfg: dict) -> str:
     return m
 
 
+def env_fingerprint(cfg: dict) -> str:
+    """Hash of every setting that changes observations or batches; keys observation-statistics caches."""
+    import hashlib, json
+
+    c, d = cfg["env"], cfg["data"]
+    keys = {k: c.get(k) for k in ("version", "schema", "obs_mode", "rule_set", "predictor", "k", "shrink", "pool", "T",
+                                  "B", "members", "lam", "hit_frac", "init_batch", "beta_max", "div_max", "readouts")}
+    keys.update(features=d.get("features"), split_version=d.get("split_version", 1), cache=d.get("cache"))
+    return hashlib.md5(json.dumps(keys, sort_keys=True, default=str).encode()).hexdigest()[:12]
+
+
 def build(cfg: dict):
-    c = cfg["env"]
-    feats = cfg["data"].get("features")
+    """Returns (standardised dataset, train idx, val idx, test idx, env factory).
+
+    split_version 1 (historical): train/test only, validation pools drawn from TRAINING genes.
+    split_version 2: train / val / test gene partitions; validation genes never train policies."""
+    c, d = cfg["env"], cfg["data"]
+    feats = d.get("features")
+    schema = int(c.get("schema", 1))
     if feats:  # common gene set shared by string / genept / both
-        cfg["data"]["cache"] = str(data.common_cache_path(feats))
-        cfg["data"]["obs_stats"] = f"data/cache/obs_stats_common_{feats}_v1.npz"
-    ds = data.load(ROOT / cfg["data"]["cache"])
-    tr, te = data.split(len(ds.genes), cfg["data"]["test_frac"], cfg["data"]["split_seed"])
+        d["cache"] = str(data.common_cache_path(feats))
+        if schema == 1:
+            d["obs_stats"] = f"data/cache/obs_stats_common_{feats}_v1.npz"
+    ds = data.load(ROOT / d["cache"])
+    if int(d.get("split_version", 1)) == 2:
+        tr, va, te = data.split3(len(ds.genes), d["test_frac"], d.get("val_frac", 0.25), d["split_seed"])
+    else:
+        tr, te = data.split(len(ds.genes), d["test_frac"], d["split_seed"])
+        va = tr
     dss = data.standardized_dataset(ds, tr)
-    kw = dict(pool=c["pool"], T=c["T"], B=c["B"], members=c["members"], lam=c["lam"])
     v2 = c.get("version", 1) == 2
+    readouts = list(c["readouts"]) if v2 else [c["readout"]]
+    tau_all = {r: data.proxy_threshold(ds.y[r], tr, c["hit_frac"]) for r in ds.y}
+    d["tau"] = {r: tau_all[r] for r in readouts}
+    kw = dict(pool=c["pool"], T=c["T"], B=c["B"], members=c["members"], lam=c["lam"], hit_frac=c["hit_frac"],
+              init_batch=c.get("init_batch", True))
+    if schema == 3:
+        kw.update(predictor=c.get("predictor", "ridge"), k=int(c.get("k", 16)), shrink=float(c.get("shrink", 2.0)),
+                  schema=3)
     if v2:
-        cfg["data"]["obs_stats"] = cfg["data"]["obs_stats"].replace("_v1.npz", "_v2.npz")
+        if schema == 1:
+            d["obs_stats"] = d["obs_stats"].replace("_v1.npz", "_v2.npz")
         kw.update(beta_max=c["beta_max"], div_max=c["div_max"])
+    if schema == 3:
+        d["obs_stats"] = f"data/cache/obs_stats_{env_fingerprint(cfg)}.npz"
 
     def make_env(idx, readout=None, w_task=None, stats=None):
         if v2:
+            tau = [tau_all[r] for r in c["readouts"]] if schema == 3 else None
             return MultiReadoutScreenEnv(dss, idx, tuple(c["readouts"]), c["w_task"] if w_task is None else w_task,
-                                         obs_stats=stats, **kw)
-        return ScreenEnv(dss, idx, readout or c["readout"], obs_stats=stats, rule_set=c.get("rule_set", "v1"), **kw)
+                                         obs_stats=stats, tau=tau, **kw)
+        r = readout or c["readout"]
+        extra = dict(tau=tau_all[r], obs_mode=c.get("obs_mode", "full")) if schema == 3 else {}
+        return ScreenEnv(dss, idx, r, obs_stats=stats, rule_set=c.get("rule_set", "v1"), **extra, **kw)
 
-    stats_path = ROOT / cfg["data"]["obs_stats"]
+    stats_path = ROOT / d["obs_stats"]
     if stats_path.exists():
         stats = ObsStats.load(stats_path)
-    else:  # calibrate once on train genes with a random policy; identical for every method and readout
-        stats = calibrate_obs(lambda: make_env(tr, "ifng"))
+    else:  # calibrate once on TRAINING genes with a random policy; identical for every method and readout
+        stats = calibrate_obs(lambda: make_env(tr, readouts[0]))
         tmp = stats_path.with_name(f"{stats_path.stem}.{os.getpid()}.tmp.npz")
         stats.save(tmp)
         os.replace(tmp, stats_path)
@@ -115,7 +151,7 @@ def build(cfg: dict):
     def factory(idx, readout=None, w_task=None):
         return lambda: make_env(idx, readout, w_task, stats)
 
-    return dss, tr, te, factory
+    return dss, tr, va, te, factory
 
 
 def make_policy(cfg: dict, factory_train, seed: int):
@@ -132,13 +168,19 @@ def make_policy(cfg: dict, factory_train, seed: int):
         return FixedV2Policy(a["beta"], a["div"], a["w_sel"], cfg["env"]["beta_max"], cfg["env"]["div_max"]), empty
     if m == "rule":
         return FixedRulePolicy(cfg["agent"]["rule"]), empty
+    if m == "schedule":
+        from l2s.policies.rules import SchedulePolicy
+
+        a = cfg["agent"]
+        return SchedulePolicy(a["early"], a["switch"], a["late"]), empty
     if m == "most_uncertain":
         return MostUncertainPolicy(), empty
     if m == "kmeans":
         return KMeansPolicy(cfg["agent"].get("beta", 1.0)), empty
     if m == "bandit":
         n_rules = factory_train().action_space.n
-        pol = ThompsonRuleBandit(n_rules=n_rules, persistent=cfg["agent"].get("persistent", False), seed=seed)
+        pol = ThompsonRuleBandit(n_rules=n_rules, persistent=cfg["agent"].get("persistent", False), seed=seed,
+                                 feedback=cfg["agent"].get("feedback", "proxy"))
         log = []
         if pol.persistent and cfg["train"]["episodes"] > 0:
             env = factory_train()
@@ -170,7 +212,7 @@ def main(argv=None) -> dict:
 
     cfg = load_config(a.config, a.sets, a.seed, a.readout, a.out)
     seed_everything(a.seed)
-    _, tr, te, factory = build(cfg)
+    _, tr, va, te, factory = build(cfg)
     t0 = time.perf_counter()
     if a.policy_from:  # transfer: reuse a trained policy, no training
         from l2s.agents.factory import load_policy
@@ -188,20 +230,32 @@ def main(argv=None) -> dict:
         return pd.concat([ev.evaluate(policy, factory(idx, w_task=w), ev.make_pool_seeds(kind, n), kind) for w in grid],
                          ignore_index=True)
 
-    test_df = run_eval(te, "test", e["n_test_pools"])
-    summary = ev.summarize(test_df)
-    if v2:
-        summary["tradeoff"] = ev.tradeoff_table(test_df)
-    frames = [test_df]
-    if e["val"]:
-        val_df = run_eval(tr, "val", e["n_val_pools"])
+    # eval.mode: "val" (selection runs; test pools are NOT touched), "test" (frozen final runs), "both";
+    # "legacy" (historical default) = test always, plus validation if eval.val is true.
+    mode = e.get("mode", "legacy")
+    do_val = mode in ("val", "both") or (mode == "legacy" and e["val"])
+    do_test = mode in ("test", "both", "legacy")
+    summary, frames = {}, []
+    if do_test:
+        test_df = run_eval(te, "test", e["n_test_pools"])
+        summary = ev.summarize(test_df)
+        if v2:
+            summary["tradeoff"] = ev.tradeoff_table(test_df)
+        frames.append(test_df)
+    if do_val:
+        val_df = run_eval(va, "val", e["n_val_pools"])
         summary["val"] = ev.summarize(val_df)
         if v2:
             summary["val"]["tradeoff"] = ev.tradeoff_table(val_df)
         frames.append(val_df)
+    if not do_test:  # top-level metrics refer to the validation partition in validation-only runs
+        summary.update({k: v for k, v in summary["val"].items() if k != "tradeoff"})
+    summary["eval_mode"], summary["evaluated_on"] = mode, [k for k, f in (("test", do_test), ("val", do_val)) if f]
     summary.update(method=cfg["method"], variant=variant_name(cfg),
                    readout="+".join(cfg["env"]["readouts"]) if v2 else cfg["env"]["readout"],
-                   seed=a.seed, train_time_s=train_time)
+                   seed=a.seed, train_time_s=train_time, schema=int(cfg["env"].get("schema", 1)),
+                   env_fingerprint=env_fingerprint(cfg),
+                   split_version=int(cfg["data"].get("split_version", 1)))
     write_run(Path(a.out), copy.deepcopy(cfg), train_log, pd.concat(frames, ignore_index=True), summary)
     print(f"{summary['variant']:<16} {summary['readout']:<5} seed={a.seed} return={summary['return_mean']:.4f} "
           f"+-{summary['return_se_pools']:.4f} auc={summary['auc']:.4f}")
