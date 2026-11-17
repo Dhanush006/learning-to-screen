@@ -137,13 +137,14 @@ sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_pilot.txt,PER=1      --array=0-
 sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_confirm.txt,PER=1    --array=0-11 slurm/gpu.slurm   # 4,000-episode check
 sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_final.txt,PER=6      --array=0-7  slurm/gpu.slurm   # final assessment
 sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_final_ridge.txt,PER=4 --array=0-1 slurm/gpu.slurm   # predictor ablation
-sbatch --export=ALL,JOBLIST=configs/jobs/tc1/cpu_v2.txt --array=1-31 slurm/array.slurm            # two-readout rules (CPU)
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_pred.txt,PER=5        --array=0-3  slurm/gpu.slurm   # stage-1 predictors
+sbatch --export=ALL,JOBLIST=configs/jobs/tc1/gpu_v2.txt,PER=8          --array=0-3  slurm/gpu.slurm   # two-readout rules
 ./slurm/sync_down.sh
 .venv/bin/python scripts/tc1_final_analysis.py
 ```
 
-Stage 1 (predictor choice) used the NumPy simulator: `configs/jobs/tc1/pred_campaigns.txt` with `python -m l2s.run`
-and `scripts/tc1_predictor_diag.py`. A single run on CPU works the same way, for example
+All campaign-level results use the PyTorch backend. The NumPy simulator (`python -m l2s.run`) remains the
+reference implementation; `scripts/tc1_predictor_diag.py` (fixed-prefix predictor diagnostics) uses it. A single run on CPU works the same way, for example
 `python -m l2s.run_torch --config configs/tc1/dqn.yaml --readout il2 --out results/try --device cpu`.
 
 ## How choices were made

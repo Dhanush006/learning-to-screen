@@ -16,7 +16,10 @@ import pandas as pd
 
 
 def per_pool(run_dir: str | Path, split: str, metric: str = "incremental_hits") -> pd.Series:
-    """One value per pool for one run. metric: incremental_hits | total_hits | return."""
+    """One value per pool for one run. metric: incremental_hits | total_hits | return.
+
+    incremental_hits / total_hits use the FIRST readout only. For the two-readout task use metric="return" (the
+    task-weighted fraction of hits); multiply by about 150 for hit-equivalents."""
     e = pd.read_csv(Path(run_dir) / "eval_episodes.csv")
     e = e[e.split == split]
     cf = [c for c in e.columns if c.startswith("cum_found_")][0]

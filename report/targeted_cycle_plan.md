@@ -74,7 +74,9 @@ separately.
 | 4,000-episode matched check (job 20566246) | 12 A100 | 48,000 | 1,200 | 0.55 | done |
 | Final assessment (job 20566581) | 8 A100 | 0 | 9,600 | 0.15 | done |
 | Predictor ablation (job 20566993) | 2 A100 | 0 | 1,600 | 0.10 | done |
-| Two-readout fixed rules (job 20566291) | 31 CPU tasks | 0 | 46,500 (×5 task weights included) | see final report | V2_STATUS |
-| **Total learned-policy training** | | **57,640 completed** (+ cancelled partial) | | **GPU 1.32** | under the 80,000-episode / 20 run-hour cap |
+| Two-readout fixed rules on CPU (job 20566291) | 31 CPU tasks | 0 | partial | 15.02 (CPU) | cancelled after 18 of 31; superseded by the GPU rerun |
+| Stage-1 predictor rerun on GPU (job 20567235) | 4 A100 | 0 | 2,000 | 0.06 | done |
+| Two-readout fixed rules on GPU (job 20567291) | 4 A100 | 0 | 46,500 (incl. 5 task weights) | 0.20 | done |
+| **Total learned-policy training** | | **57,640 completed** (+ cancelled partial) | | **GPU 1.58** | under the 80,000-episode / 20 run-hour cap |
 
 Not counted in this cycle: the old-cycle DQN re-sweep (job 20563428, schema 1, historical).

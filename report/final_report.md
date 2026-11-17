@@ -164,11 +164,24 @@ Figure 3 the IL-2 acquisition curves.
 
 ### 5.5 Two-readout task (secondary, corrected)
 
-TWO_READOUT_SECTION
+Each campaign has a task weight w; the reward is w × (IFN-γ recall) + (1 − w) × (IL-2 recall), evaluated at
+w $\in$ {0, 0.25, 0.5, 0.75, 1}. The action sets an exploration weight β, a diversity weight, and the mix of the two
+readouts in the selection score. We fixed the ranking defect at zero diversity and re-ran all 30 fixed rules and
+random selection on the batched simulator (values below are task-weighted returns × 150, about hits per campaign).
+
+- The rule chosen on validation (β = 0, diversity 1, readouts mixed 50/50 for every w) scores 30.84 on test
+  pools, against 16.25 for random; the best rule in hindsight scores 31.40.
+- Holding β and diversity fixed, a 50/50 mix beat "mix = task weight" in 15 of 15 settings (13 significant;
+  +0.3 to +1.4 per campaign). IL-2 predictions help to find IFN-γ hits, so hedging between the readouts is
+  better than specialising, and the expected trade-off between them largely disappears.
+- We did not retrain PPO, A2C or SAC on the corrected task; their earlier numbers are withdrawn (Section 6).
 
 ### 5.6 Compute
 
-COMPUTE_SECTION
+All final stages ran on A100 GPUs: about 1.6 GPU run-hours in total, including 57,640 DQN training episodes
+(cap: 80,000 episodes or 20 run-hours). The batched simulator made this possible: the 31 two-readout runs took
+0.20 GPU run-hours, whereas the same work on CPU had used 15.0 CPU run-hours with only 18 of 31 runs finished.
+Ledger: `report/targeted_cycle_plan.md`.
 
 ## 6. Corrections to earlier claims
 
