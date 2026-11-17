@@ -58,7 +58,7 @@ CD3G, CD3D, LCP2).
 ## Test
 
 ```bash
-.venv/bin/pytest -q          # unit tests, < 1 minute
+.venv/bin/pytest -q          # unit tests, < 1 minute; on slow machines set L2S_SPEED_FACTOR=6
 ./scripts/smoke.sh           # every fixed method on a few pools; EXTRA_SMOKE="dqn tabq" adds agents
 ```
 

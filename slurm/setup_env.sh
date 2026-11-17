@@ -15,4 +15,4 @@ pip install -e .
 mkdir -p logs results
 python -c "import l2s, stable_baselines3, torch; print('imports ok', torch.__version__)"
 python -c "import numpy; numpy.show_config()" | grep -iE "name|blas|mkl" | head -6
-L2S_SPEED_LIMIT=0.6 pytest -q
+L2S_SPEED_FACTOR=6 pytest -q

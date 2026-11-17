@@ -14,7 +14,7 @@ conda activate "${ENV:?set ENV to the conda env path}"
 export PYTHONNOUSERSITE=1
 python -m l2s.data build
 python -m l2s.data build-common
-L2S_SPEED_LIMIT=1.0 pytest -q
+L2S_SPEED_FACTOR=6 pytest -q
 PY=python ./scripts/smoke.sh
 # reference numbers on 200 test pools (IFN-γ, STRING+GenePT): random 0.1082, UCB beta=1 (rule-3) 0.1571
 python -m l2s.run --config configs/rules.yaml --out results/repro/rule-0 --set agent.rule=0

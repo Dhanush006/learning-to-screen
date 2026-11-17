@@ -61,5 +61,6 @@ def test_speed_and_shapes():
     mu, sd = s.fit_predict(np.random.default_rng(1))
     dt = time.perf_counter() - t
     assert mu.shape == sd.shape == (3000, 2)
-    assert dt < 0.05, f"fit_predict took {dt*1000:.1f} ms"
+    limit = 0.05 * float(__import__("os").environ.get("L2S_SPEED_FACTOR", 1))  # laptop target; scale on slow nodes
+    assert dt < limit, f"fit_predict took {dt*1000:.1f} ms"
     print(f"fit_predict {dt*1000:.1f} ms")
