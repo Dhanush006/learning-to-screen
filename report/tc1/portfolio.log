@@ -1,0 +1,8 @@
+rule-0           il2   seed=0 return=0.1112 +-0.0025 auc=0.0663
+rule-2           il2   seed=0 return=0.2509 +-0.0066 auc=0.1389
+rule-3           il2   seed=0 return=0.2497 +-0.0067 auc=0.1391
+rule-7           il2   seed=0 return=0.2366 +-0.0073 auc=0.1307
+rule-1           il2   seed=0 return=0.2444 +-0.0071 auc=0.1361
+rule-5           il2   seed=0 return=0.2380 +-0.0069 auc=0.1344
+rule-4           il2   seed=0 return=0.2464 +-0.0067 auc=0.1360
+rule-6           il2   seed=0 return=0.2182 +-0.0054 auc=0.1154
