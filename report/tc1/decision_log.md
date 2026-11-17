@@ -67,6 +67,25 @@ Incremental hits per campaign over 100 validation pools (pool-level SE about 0.9
 
 | # | Decision | Evidence |
 |---|---|---|
-| 11 | Deployable baseline per readout = the validation-best schedule: IL-2 `sched-e0-s2-l3`, IFN-γ `sched-e0-s2-l4` | Table above (27 schedules + 11 single selectors) |
+| 11 | Deployable baseline per readout = the validation-best schedule: IL-2 `sched-e0-s2-l3`, IFN-γ `sched-e0-s2-l4` | Table above (18 schedules: early random or k-means × switch after 2/4/6 rounds × late greedy/UCB 1/UCB 2; plus 11 single selectors) |
 | 12 | Drop the hit-rank estimate from the action set | Below plain UCB β=1 on both readouts as a standalone selector |
 | 13 | Keep local k=16 as the one added proposal; frozen 8-action set [random, UCB 0/0.5/1/2/4, k-means, local16] | Within one SE of the best single IL-2 rule and a different mechanism (neighbourhood expansion) |
+
+## Stage 4: RL controllers (IL-2 validation, PyTorch, frozen 8 actions, hybrid k=16)
+
+Pilot, 1,000 episodes, 3 seeds each; difference vs the validation-chosen schedule (38.55), crossed bootstrap 95% CI:
+
+| Controller | Hits | vs schedule | per-seed difference |
+|---|---|---|---|
+| full state, γ=1 | 37.48 | −1.07 [−2.89, +0.72] | −0.80, −1.84, −0.57 |
+| myopic, γ=0 | 37.58 | −0.97 [−2.80, +0.83] | −0.96, −0.73, −1.21 |
+| round-only, γ=1 | 37.06 | −1.49 [−3.80, +0.70] | −0.86, −2.02, −1.60 |
+
+Full − round-only: +0.42 [−1.25, +2.29]. Full − myopic: −0.10 [−1.54, +1.40].
+Training returns (ε-greedy, training genes) were still rising slightly at 1,000 episodes (full state: 34.3, 34.9,
+35.1, 35.4, 36.1 hits per 200-episode block).
+
+| # | Decision | Evidence |
+|---|---|---|
+| 14 | Pilot fails the +1-hit criterion | Table above |
+| 15 | Run ONE matched robustness check at a predeclared horizon of 4,000 episodes (3 controllers × 3 seeds on IL-2, plus full-state DQN × 3 seeds on IFN-γ). Same decision rule; reported whatever the outcome; no other changes to features, rewards, actions or optimiser. Declared before any of these runs. | The pilot curves had not clearly plateaued, so "undertrained" is the obvious objection; GPU cost is small (about 5 min per run) and the episode total stays under the 80,000 cap |

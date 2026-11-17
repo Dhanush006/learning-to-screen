@@ -1,0 +1,12 @@
+--config configs/tc1/dqn.yaml --seed 0 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_full/il2/seed0 --set name=dqn_full
+--config configs/tc1/dqn.yaml --seed 0 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_round/il2/seed0 --set name=dqn_round --set env.obs_mode=round
+--config configs/tc1/dqn.yaml --seed 0 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_myopic/il2/seed0 --set name=dqn_myopic --set agent.gamma=0.0
+--config configs/tc1/dqn.yaml --seed 0 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout ifng --out results/tc1_gpu/confirm/dqn_full/ifng/seed0 --set name=dqn_full
+--config configs/tc1/dqn.yaml --seed 1 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_full/il2/seed1 --set name=dqn_full
+--config configs/tc1/dqn.yaml --seed 1 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_round/il2/seed1 --set name=dqn_round --set env.obs_mode=round
+--config configs/tc1/dqn.yaml --seed 1 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_myopic/il2/seed1 --set name=dqn_myopic --set agent.gamma=0.0
+--config configs/tc1/dqn.yaml --seed 1 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout ifng --out results/tc1_gpu/confirm/dqn_full/ifng/seed1 --set name=dqn_full
+--config configs/tc1/dqn.yaml --seed 2 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_full/il2/seed2 --set name=dqn_full
+--config configs/tc1/dqn.yaml --seed 2 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_round/il2/seed2 --set name=dqn_round --set env.obs_mode=round
+--config configs/tc1/dqn.yaml --seed 2 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout il2 --out results/tc1_gpu/confirm/dqn_myopic/il2/seed2 --set name=dqn_myopic --set agent.gamma=0.0
+--config configs/tc1/dqn.yaml --seed 2 --set train.episodes=4000 --set train.vec_n=64 --set eval.batch=100 --readout ifng --out results/tc1_gpu/confirm/dqn_full/ifng/seed2 --set name=dqn_full
