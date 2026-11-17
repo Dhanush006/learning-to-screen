@@ -1,0 +1,4 @@
+include: configs/tc1/common.yaml
+method: random
+env: {version: 2}
+eval: {mode: both}

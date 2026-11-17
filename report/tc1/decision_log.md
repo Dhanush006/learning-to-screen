@@ -91,3 +91,20 @@ Training returns (ε-greedy, training genes) were still rising slightly at 1,000
 | 15 | Run ONE matched robustness check at a predeclared horizon of 4,000 episodes (3 controllers × 3 seeds on IL-2, plus full-state DQN × 3 seeds on IFN-γ). Same decision rule; reported whatever the outcome; no other changes to features, rewards, actions or optimiser. Declared before any of these runs. | The pilot curves had not clearly plateaued, so "undertrained" is the obvious objection; GPU cost is small (about 5 min per run) and the episode total stays under the 80,000 cap |
 | 16 | Disclosure: while testing the reserved-screen code path, smoke runs printed returns on 4 pools of the tau screen (a 16-episode toy DQN) and of the SARS-CoV-2 screen (the IL-2 schedule). No decision uses these numbers; the final reserved-screen evaluation uses 200 fresh pools. | `/tmp` smoke outputs only |
 | 17 | The first 4,000-episode submission (job 20566152) was cancelled after under a minute because that code did not save trained weights; resubmitted unchanged otherwise. Counted in the compute ledger. | sacct: 5 tasks cancelled, 0 results |
+
+Matched 4,000-episode check (validation; 3 seeds; training curves plateaued at about 36 training hits for full state):
+
+| Controller | Hits | vs schedule | per-seed |
+|---|---|---|---|
+| IL-2 full state, γ=1 | 37.86 | −0.69 [−2.66, +1.21] | 38.30, 38.79, 36.48 |
+| IL-2 myopic, γ=0 | 38.13 | −0.42 [−2.25, +1.39] | 37.39, 38.48, 38.53 |
+| IL-2 round-only | 37.07 | −1.48 [−3.72, +0.68] | 37.17, 37.48, 36.56 |
+| IFN-γ full state, γ=1 | 22.95 | −1.62 [−3.07, −0.23] | 23.10, 23.46, 22.28 |
+
+Full − round-only (IL-2): +0.79 [−1.43, +2.79]. Full − myopic: −0.28 [−2.38, +1.73].
+
+| # | Decision | Evidence |
+|---|---|---|
+| 18 | **Stop rule applies: no further RL escalation.** No controller clears +1 hit over the tuned schedule; neither feedback value (full vs round-only) nor long-horizon value (full vs myopic) is demonstrated. | Tables above |
+| 19 | Strongest supported method = hybrid predictor + validation-tuned schedule (random for 2 rounds, then UCB). The 4,000-episode DQN variants are carried to the final assessment as frozen comparisons, not as the selected method. | Stages 1-4 |
+| 20 | Final assessment, frozen: 200 test pools per readout; reserved tau and SARS-CoV-2 screens with the IL-2 choices transferred unchanged | `configs/jobs/tc1/gpu_final.txt` |

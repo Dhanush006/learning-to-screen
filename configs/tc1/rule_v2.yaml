@@ -1,0 +1,5 @@
+include: configs/tc1/common.yaml
+method: rule_v2
+env: {version: 2}
+agent: {beta: 1.0, div: 0.0, w_sel: task}
+eval: {mode: both}
