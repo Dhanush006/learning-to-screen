@@ -36,9 +36,20 @@ def main(argv=None) -> dict:
     ap.add_argument("--out", required=True)
     ap.add_argument("--set", dest="sets", action="append", default=[])
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--policy_from", default=None,
+                    help="evaluate a trained DQN from this run dir (no training); uses ITS observation statistics")
     a = ap.parse_args(argv)
 
     cfg = run.load_config(a.config, a.sets, a.seed, a.readout, a.out)
+    src = None
+    if a.policy_from:
+        import json
+
+        src = json.loads((Path(a.policy_from) / "config.json").read_text())
+        for k in ("obs_mode", "actions", "predictor", "k", "shrink", "rule_set", "schema"):
+            if k in src["env"]:
+                cfg["env"][k] = src["env"][k]
+        cfg["agent"], cfg["method"], cfg["name"] = src["agent"], src["method"], src.get("name")
     run.seed_everything(a.seed)
     c, d, e, m = cfg["env"], cfg["data"], cfg["eval"], cfg["method"]
     if c.get("version", 1) != 1 or int(c.get("schema", 1)) != 3 or c.get("rule_set") != "v3":
@@ -53,7 +64,17 @@ def main(argv=None) -> dict:
     ds = data.load(run.ROOT / d["cache"])
     tr, va, te = data.split3(len(ds.genes), d["test_frac"], d.get("val_frac", 0.25), d["split_seed"])
     dss = data.standardized_dataset(ds, tr)
-    tau = data.proxy_threshold(ds.y[readout], tr, c["hit_frac"])
+    indep = d.get("independent")
+    if indep:  # reserved screen: training-gene feature standardisation; tau from its own calibration genes
+        if not a.policy_from and m == "dqn":
+            raise ValueError("independent screens are evaluation-only: pass --policy_from for learned methods")
+        ds_i, cal, pool_genes = data.load_independent(indep)
+        dss, readout = data.standardize_with_reference(ds_i, ds, tr), indep
+        c["readout"] = indep
+        tau = data.proxy_threshold(ds_i.y[indep], cal, c["hit_frac"])
+        tr, va, te = cal, pool_genes, pool_genes
+    else:
+        tau = data.proxy_threshold(ds.y[readout], tr, c["hit_frac"])
 
     # shared tensors are built once per process
     Xg, G, gnorm, y = core.build_shared(dss.X, dss.y[readout], device=dev)
@@ -65,7 +86,13 @@ def main(argv=None) -> dict:
     # observation statistics: calibrated once on TRAINING genes, cached per fingerprint and readout
     fp = run.env_fingerprint(cfg)
     stats_path = run.ROOT / "data" / "cache" / f"obs_stats_torch_{fp}_{readout}.npz"
-    if stats_path.exists():
+    if src is not None:
+        stats_path = run.ROOT / src["data"]["obs_stats_used"]
+    d["obs_stats_used"] = str(stats_path.relative_to(run.ROOT))
+    if indep and src is None:  # fixed rules ignore observations: no statistics needed on the reserved screen
+        mean = std = None
+        d["obs_stats_used"] = None
+    elif stats_path.exists():
         z = np.load(stats_path)
         mean, std = z["mean"], z["std"]
     else:
@@ -88,8 +115,13 @@ def main(argv=None) -> dict:
     elif m == "most_uncertain":
         policy = _most_uncertain(select)
     elif m == "dqn":
-        agent = vec.VecDQN(env, tr, cfg, n=int(cfg["train"].get("vec_n", 64)), device=dev)
-        train_log = pd.DataFrame(agent.train(cfg["train"]["episodes"]))
+        agent = vec.VecDQN(env, te if a.policy_from else tr, cfg, n=int(cfg["train"].get("vec_n", 64)), device=dev)
+        if a.policy_from:
+            agent.load(Path(a.policy_from) / "policy.pt")
+        else:
+            train_log = pd.DataFrame(agent.train(cfg["train"]["episodes"]))
+            Path(a.out).mkdir(parents=True, exist_ok=True)
+            agent.save(Path(a.out) / "policy.pt")
         policy = agent
     else:
         raise NotImplementedError(f"method {m!r} is not supported by run_torch")
