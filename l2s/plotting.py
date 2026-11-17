@@ -84,7 +84,9 @@ def fig_curves(results_root="results", out_dir="report/figures", exps=EXPS_DEFAU
             m = C.mean(0)
             se = C.std(0, ddof=1) / np.sqrt(len(C)) if len(C) > 1 else np.zeros_like(m)
             x = 32 * (np.arange(len(m)) + 1)
-            ax.plot(x, m, label=_label(v), color=ACCENT if v in ag.LEARNED else None, lw=2 if v in ag.LEARNED else 1.2)
+            lrn = v.split("+")[0] in ag.LEARNED
+            ax.plot(x, m, label=_label(v), color=(ACCENT if v == "dqn+km" else "#7aa6e0") if lrn else None,
+                    lw=2.2 if lrn else 1.2, ls="-" if lrn else "--")
             ax.fill_between(x, m - se, m + se, alpha=0.15)
             rows += [{"readout": r, "variant": v, "genes_tested": int(xi), "found": mi, "se": si} for xi, mi, si in zip(x, m, se)]
         ax.set_title("IFN-γ" if r == "ifng" else "IL-2")
