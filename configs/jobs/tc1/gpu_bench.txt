@@ -1,0 +1,2 @@
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/bench/rule-3/il2/seed0 --set agent.rule=3 --set name=rule-3 --set eval.batch=100
+--config configs/tc1/dqn.yaml --readout il2 --out results/tc1_gpu/bench/dqn_full/il2/seed0 --set train.episodes=640 --set train.vec_n=64 --set eval.batch=100

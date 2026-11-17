@@ -69,11 +69,11 @@ def main(argv=None) -> dict:
         z = np.load(stats_path)
         mean, std = z["mean"], z["std"]
     else:
-        mean, std = vec.calibrate(vec.BatchScreenEnv(bc, obs_mode), tr)
+        mean, std = vec.calibrate(vec.BatchScreenEnv(bc, obs_mode, actions=c.get("actions")), tr)
         tmp = stats_path.with_name(f"{stats_path.stem}.{os.getpid()}.tmp.npz")
         np.savez(tmp, mean=mean, std=std)
         os.replace(tmp, stats_path)
-    env = vec.BatchScreenEnv(bc, obs_mode, mean, std)
+    env = vec.BatchScreenEnv(bc, obs_mode, mean, std, actions=c.get("actions"))
 
     # policy
     t0 = time.perf_counter()
@@ -84,7 +84,7 @@ def main(argv=None) -> dict:
         s = cfg["agent"]
         policy = vec.schedule(s["early"], s["switch"], s["late"])
     elif m == "bandit":
-        policy = vec.ThompsonBandit(vec.N_ACTIONS, seed=a.seed, B=c["B"])
+        policy = vec.ThompsonBandit(env.A, seed=a.seed, B=c["B"])
     elif m == "most_uncertain":
         policy = _most_uncertain(select)
     elif m == "dqn":

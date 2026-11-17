@@ -1,0 +1,58 @@
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-0/il2/seed0 --set agent.rule=0 --set name=rule-0 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-1/il2/seed0 --set agent.rule=1 --set name=rule-1 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-2/il2/seed0 --set agent.rule=2 --set name=rule-2 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-3/il2/seed0 --set agent.rule=3 --set name=rule-3 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-4/il2/seed0 --set agent.rule=4 --set name=rule-4 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-5/il2/seed0 --set agent.rule=5 --set name=rule-5 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-6/il2/seed0 --set agent.rule=6 --set name=rule-6 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-7/il2/seed0 --set agent.rule=7 --set name=rule-7 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout il2 --out results/tc1_gpu/portfolio/rule-8/il2/seed0 --set agent.rule=8 --set name=rule-8 --set eval.batch=100
+--config configs/tc1/most_uncertain.yaml --readout il2 --out results/tc1_gpu/portfolio/most_uncertain/il2/seed0 --set name=most_uncertain --set eval.batch=100
+--config configs/tc1/bandit.yaml --readout il2 --out results/tc1_gpu/portfolio/bandit_proxy/il2/seed0 --set name=bandit_proxy --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s2-l1/il2/seed0 --set agent.early=6 --set agent.switch=2 --set agent.late=1 --set name=sched-e6-s2-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s2-l3/il2/seed0 --set agent.early=6 --set agent.switch=2 --set agent.late=3 --set name=sched-e6-s2-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s2-l4/il2/seed0 --set agent.early=6 --set agent.switch=2 --set agent.late=4 --set name=sched-e6-s2-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s4-l1/il2/seed0 --set agent.early=6 --set agent.switch=4 --set agent.late=1 --set name=sched-e6-s4-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s4-l3/il2/seed0 --set agent.early=6 --set agent.switch=4 --set agent.late=3 --set name=sched-e6-s4-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s4-l4/il2/seed0 --set agent.early=6 --set agent.switch=4 --set agent.late=4 --set name=sched-e6-s4-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s6-l1/il2/seed0 --set agent.early=6 --set agent.switch=6 --set agent.late=1 --set name=sched-e6-s6-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s6-l3/il2/seed0 --set agent.early=6 --set agent.switch=6 --set agent.late=3 --set name=sched-e6-s6-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e6-s6-l4/il2/seed0 --set agent.early=6 --set agent.switch=6 --set agent.late=4 --set name=sched-e6-s6-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s2-l1/il2/seed0 --set agent.early=0 --set agent.switch=2 --set agent.late=1 --set name=sched-e0-s2-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s2-l3/il2/seed0 --set agent.early=0 --set agent.switch=2 --set agent.late=3 --set name=sched-e0-s2-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s2-l4/il2/seed0 --set agent.early=0 --set agent.switch=2 --set agent.late=4 --set name=sched-e0-s2-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s4-l1/il2/seed0 --set agent.early=0 --set agent.switch=4 --set agent.late=1 --set name=sched-e0-s4-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s4-l3/il2/seed0 --set agent.early=0 --set agent.switch=4 --set agent.late=3 --set name=sched-e0-s4-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s4-l4/il2/seed0 --set agent.early=0 --set agent.switch=4 --set agent.late=4 --set name=sched-e0-s4-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s6-l1/il2/seed0 --set agent.early=0 --set agent.switch=6 --set agent.late=1 --set name=sched-e0-s6-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s6-l3/il2/seed0 --set agent.early=0 --set agent.switch=6 --set agent.late=3 --set name=sched-e0-s6-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout il2 --out results/tc1_gpu/portfolio/sched-e0-s6-l4/il2/seed0 --set agent.early=0 --set agent.switch=6 --set agent.late=4 --set name=sched-e0-s6-l4 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-0/ifng/seed0 --set agent.rule=0 --set name=rule-0 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-1/ifng/seed0 --set agent.rule=1 --set name=rule-1 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-2/ifng/seed0 --set agent.rule=2 --set name=rule-2 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-3/ifng/seed0 --set agent.rule=3 --set name=rule-3 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-4/ifng/seed0 --set agent.rule=4 --set name=rule-4 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-5/ifng/seed0 --set agent.rule=5 --set name=rule-5 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-6/ifng/seed0 --set agent.rule=6 --set name=rule-6 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-7/ifng/seed0 --set agent.rule=7 --set name=rule-7 --set eval.batch=100
+--config configs/tc1/rule.yaml --readout ifng --out results/tc1_gpu/portfolio/rule-8/ifng/seed0 --set agent.rule=8 --set name=rule-8 --set eval.batch=100
+--config configs/tc1/most_uncertain.yaml --readout ifng --out results/tc1_gpu/portfolio/most_uncertain/ifng/seed0 --set name=most_uncertain --set eval.batch=100
+--config configs/tc1/bandit.yaml --readout ifng --out results/tc1_gpu/portfolio/bandit_proxy/ifng/seed0 --set name=bandit_proxy --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s2-l1/ifng/seed0 --set agent.early=6 --set agent.switch=2 --set agent.late=1 --set name=sched-e6-s2-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s2-l3/ifng/seed0 --set agent.early=6 --set agent.switch=2 --set agent.late=3 --set name=sched-e6-s2-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s2-l4/ifng/seed0 --set agent.early=6 --set agent.switch=2 --set agent.late=4 --set name=sched-e6-s2-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s4-l1/ifng/seed0 --set agent.early=6 --set agent.switch=4 --set agent.late=1 --set name=sched-e6-s4-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s4-l3/ifng/seed0 --set agent.early=6 --set agent.switch=4 --set agent.late=3 --set name=sched-e6-s4-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s4-l4/ifng/seed0 --set agent.early=6 --set agent.switch=4 --set agent.late=4 --set name=sched-e6-s4-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s6-l1/ifng/seed0 --set agent.early=6 --set agent.switch=6 --set agent.late=1 --set name=sched-e6-s6-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s6-l3/ifng/seed0 --set agent.early=6 --set agent.switch=6 --set agent.late=3 --set name=sched-e6-s6-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e6-s6-l4/ifng/seed0 --set agent.early=6 --set agent.switch=6 --set agent.late=4 --set name=sched-e6-s6-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s2-l1/ifng/seed0 --set agent.early=0 --set agent.switch=2 --set agent.late=1 --set name=sched-e0-s2-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s2-l3/ifng/seed0 --set agent.early=0 --set agent.switch=2 --set agent.late=3 --set name=sched-e0-s2-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s2-l4/ifng/seed0 --set agent.early=0 --set agent.switch=2 --set agent.late=4 --set name=sched-e0-s2-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s4-l1/ifng/seed0 --set agent.early=0 --set agent.switch=4 --set agent.late=1 --set name=sched-e0-s4-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s4-l3/ifng/seed0 --set agent.early=0 --set agent.switch=4 --set agent.late=3 --set name=sched-e0-s4-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s4-l4/ifng/seed0 --set agent.early=0 --set agent.switch=4 --set agent.late=4 --set name=sched-e0-s4-l4 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s6-l1/ifng/seed0 --set agent.early=0 --set agent.switch=6 --set agent.late=1 --set name=sched-e0-s6-l1 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s6-l3/ifng/seed0 --set agent.early=0 --set agent.switch=6 --set agent.late=3 --set name=sched-e0-s6-l3 --set eval.batch=100
+--config configs/tc1/schedule.yaml --readout ifng --out results/tc1_gpu/portfolio/sched-e0-s6-l4/ifng/seed0 --set agent.early=0 --set agent.switch=6 --set agent.late=4 --set name=sched-e0-s6-l4 --set eval.batch=100

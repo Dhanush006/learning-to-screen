@@ -19,8 +19,12 @@ N_ACTIONS = 9
 
 
 class BatchScreenEnv:
-    def __init__(self, core, obs_mode="full", obs_mean=None, obs_std=None):
-        self.core, self.obs_mode, self.A = core, obs_mode, N_ACTIONS
+    def __init__(self, core, obs_mode="full", obs_mean=None, obs_std=None, actions=None):
+        """actions: indices into the 9 proposals (select.proposals order) exposed as the action set, in this order.
+        None = all 9. Action identities stay fixed; duplicate proposals are not merged."""
+        self.core, self.obs_mode = core, obs_mode
+        self.actions = list(range(N_ACTIONS)) if actions is None else [int(a) for a in actions]
+        self.A = len(self.actions)
         self.dev = core.Xg.device
         self.mean = None if obs_mean is None else torch.as_tensor(obs_mean, dtype=torch.float32, device=self.dev)
         self.std = None if obs_std is None else torch.as_tensor(obs_std, dtype=torch.float32, device=self.dev)
@@ -32,7 +36,8 @@ class BatchScreenEnv:
 
     def _obs(self):
         c = self.core
-        self.props = select.proposals(c)
+        props = select.proposals(c)
+        self.props = props if self.A == N_ACTIONS else props[:, torch.as_tensor(self.actions, device=props.device)]
         self.raw = features.featurize_round(c) if self.obs_mode == "round" else features.featurize_v3(c, self.props)
         if self.mean is None:
             return self.raw
@@ -57,7 +62,7 @@ def calibrate(env, gene_idx, n=50, seed=777):
     env.reset(list(range(seed, seed + n)), gene_idx)
     raws, done = [env.raw], False
     while not done:
-        _, _, done, _ = env.step(torch.as_tensor(rng.integers(0, N_ACTIONS, n), device=env.dev))
+        _, _, done, _ = env.step(torch.as_tensor(rng.integers(0, env.A, n), device=env.dev))
         raws.append(env.raw)
     O = torch.cat(raws).double().cpu().numpy()
     return O.mean(0).astype(np.float32), O.std(0).astype(np.float32)

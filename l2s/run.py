@@ -95,7 +95,8 @@ def env_fingerprint(cfg: dict) -> str:
 
     c, d = cfg["env"], cfg["data"]
     keys = {k: c.get(k) for k in ("version", "schema", "obs_mode", "rule_set", "predictor", "k", "shrink", "pool", "T",
-                                  "B", "members", "lam", "hit_frac", "init_batch", "beta_max", "div_max", "readouts")}
+                                  "B", "members", "lam", "hit_frac", "init_batch", "beta_max", "div_max", "readouts",
+                                  "actions")}
     keys.update(features=d.get("features"), split_version=d.get("split_version", 1), cache=d.get("cache"))
     return hashlib.md5(json.dumps(keys, sort_keys=True, default=str).encode()).hexdigest()[:12]
 

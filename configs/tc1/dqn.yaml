@@ -4,6 +4,9 @@
 #   dqn_myopic : full legal state, gamma = 0 (immediate reward only)
 # Checkpoint rule: the final network after the declared number of episodes (no early stopping), for all variants.
 include: configs/tc1/common.yaml
+# Frozen action set (stage 2): proposals [random, ucb 0, ucb .5, ucb 1, ucb 2, ucb 4, kmeans, local16].
+# The hit-rank estimate (proposal 7) was dropped: below UCB on validation for both readouts.
+env: {actions: [0, 1, 2, 3, 4, 5, 6, 8]}
 method: dqn
 name: dqn_full
 train: {episodes: 1000}
