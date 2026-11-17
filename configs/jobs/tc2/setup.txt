@@ -1,0 +1,3 @@
+python -m l2s.run_pg --config configs/tc2/pg.yaml --method clone_build --out results/tc2_gpu/clone --device cuda && python scripts/tc2_diagnostics.py --config configs/tc2/pg.yaml --out results/tc2_gpu/diagnostics --device cuda
+python -m l2s.run_pg --config configs/tc2/pg.yaml --method pg --seed 99 --out results/tc2_gpu/throughput/reinforce --set agent.algo=reinforce --set train.episodes=160 --set eval.n_val_pools=20 --set name=throughput_reinforce --device cuda
+python -m l2s.run_pg --config configs/tc2/pg.yaml --method pg --seed 99 --out results/tc2_gpu/throughput/a2c --set agent.algo=a2c --set train.episodes=160 --set eval.n_val_pools=20 --set name=throughput_a2c --device cuda

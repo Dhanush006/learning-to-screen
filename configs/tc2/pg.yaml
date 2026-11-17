@@ -1,0 +1,11 @@
+# TC2 (policy-learning follow-up). Frozen in report/tc2/plan.md before any pilot outcome.
+include: configs/tc1/common.yaml
+method: pg
+env: {actions: [0, 1, 2, 3, 4, 5, 6, 8], readout: il2}      # policy index 7 -> proposal 8 (local16)
+data: {obs_stats_fixed: data/cache/obs_stats_torch_245ed29ded9e_il2.npz}
+schedule: {early: 0, switch: 2, late: 3}                       # decision rounds 1-2 random, then UCB beta=1
+clone: {corpus: 200, eps: 0.1, epochs: 400, path: results/tc2_gpu/clone/clone.pt}
+agent: {algo: reinforce, lr: 1.0e-3, gamma: 1.0, init: scratch, obs: full, ent_coef: 0.01, clip: 1.0,
+        reward_scale: 100.0, n_envs: 16}
+train: {episodes: 1000}
+eval: {mode: val, n_val_pools: 100, n_test_pools: 500, batch: 100}
