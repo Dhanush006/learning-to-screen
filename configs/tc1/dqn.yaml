@@ -1,0 +1,11 @@
+# TC1 controllers. One preselected training configuration (the cycle-1 DQN choice), identical for every variant:
+#   dqn_full   : full legal state, gamma = 1 (final-yield objective)
+#   dqn_round  : env.obs_mode=round (clock + budget only), gamma = 1
+#   dqn_myopic : full legal state, gamma = 0 (immediate reward only)
+# Checkpoint rule: the final network after the declared number of episodes (no early stopping), for all variants.
+include: configs/tc1/common.yaml
+method: dqn
+name: dqn_full
+train: {episodes: 1000}
+agent: {gamma: 1.0, lr: 1.0e-3, buffer: 50000, batch: 64, target_every: 1000, learning_starts: 500,
+        double: true, hidden: [64, 64], reward_scale: 100.0}

@@ -22,6 +22,7 @@ def evaluate(policy, env_factory, pool_seeds, split: str = "test") -> pd.DataFra
         c = env.core
         w = float(getattr(env, "w_task", np.nan))
         base = {"split": split, "pool_seed": ps, "w_task": w}
+        base.update({f"n_hits_{n}": float(c.n_hits[i]) for i, n in enumerate(names)})
         rows.append({**base, "t": 0, "action": -1, "reward": 0.0, "batch_hr": float(c.last_hits[0]), "time_s": 0.0,
                      **{f"cum_found_{n}": float(c.found[i] / c.n_hits[i]) for i, n in enumerate(names)}})
         done, t0 = False, time.perf_counter()
@@ -56,7 +57,19 @@ def summarize(df: pd.DataFrame) -> dict:
     ret = episode_returns(df)
     cf = [c for c in df.columns if c.startswith("cum_found_")]
     curve = df.groupby("t")[cf[0]].mean().values
+    first, last = df[df.t == 0], df[df.t == df.t.max()]
+    r0 = cf[0][len("cum_found_"):]
+    extra = {}
+    if f"n_hits_{r0}" in df.columns:  # absolute hit counts (first readout); 352 assays = initial 32 + 10 x 32
+        n = last[f"n_hits_{r0}"].values
+        tot = last[cf[0]].values * n
+        inc = tot - first[cf[0]].values * first[f"n_hits_{r0}"].values
+        assays = int(df.t.max() + 1) * 32
+        extra = {"incremental_hits_mean": float(inc.mean()), "total_hits_mean": float(tot.mean()),
+                 "total_recall_mean": float(last[cf[0]].mean()), "precision_all_assays": float((tot / assays).mean()),
+                 "assays_total": assays, "assays_policy_selected": assays - 32, "pool_hits_mean": float(n.mean())}
     return {
+        **extra,
         "return_mean": float(ret.mean()),
         "return_se_pools": float(ret.std(ddof=1) / np.sqrt(len(ret))) if len(ret) > 1 else 0.0,
         "curve": [float(v) for v in curve],

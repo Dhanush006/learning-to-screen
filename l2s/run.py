@@ -39,7 +39,12 @@ def load_config(config: str, sets: list[str], seed: int, readout: str | None, ou
     cfg = yaml.safe_load(open(ROOT / "configs" / "base.yaml"))
     path = Path(config)
     path = path if path.is_absolute() or path.exists() else ROOT / path
-    deep_update(cfg, yaml.safe_load(open(path)) or {})
+    over = yaml.safe_load(open(path)) or {}
+    inc = over.pop("include", None)
+    if inc:  # shared overlay for a cycle, e.g. configs/tc1/common.yaml
+        ip = Path(inc) if Path(inc).is_absolute() else ROOT / inc
+        deep_update(cfg, yaml.safe_load(open(ip)) or {})
+    deep_update(cfg, over)
     cfg["train"]["seed"] = seed
     if readout:
         cfg["env"]["readout"] = readout
@@ -114,6 +119,14 @@ def build(cfg: dict):
         tr, te = data.split(len(ds.genes), d["test_frac"], d["split_seed"])
         va = tr
     dss = data.standardized_dataset(ds, tr)
+    indep = d.get("independent")
+    if indep:  # reserved screen: features standardised with TRAINING-gene statistics; tau from its calibration genes
+        ds_i, cal, pool_genes = data.load_independent(indep)
+        dss = data.standardize_with_reference(ds_i, ds, tr)
+        ds = ds_i
+        c["readout"] = indep
+        te = va = pool_genes
+        tr = cal          # only used to fix tau below; never pooled
     v2 = c.get("version", 1) == 2
     readouts = list(c["readouts"]) if v2 else [c["readout"]]
     tau_all = {r: data.proxy_threshold(ds.y[r], tr, c["hit_frac"]) for r in ds.y}
@@ -128,7 +141,10 @@ def build(cfg: dict):
             d["obs_stats"] = d["obs_stats"].replace("_v1.npz", "_v2.npz")
         kw.update(beta_max=c["beta_max"], div_max=c["div_max"])
     if schema == 3:
-        d["obs_stats"] = f"data/cache/obs_stats_{env_fingerprint(cfg)}.npz"
+        d["obs_stats"] = d.get("obs_stats_override") or f"data/cache/obs_stats_{env_fingerprint(cfg)}.npz"
+    if indep and not d.get("obs_stats_override"):
+        raise ValueError("independent-screen runs must reuse the policy's training observation statistics: "
+                         "set data.obs_stats_override")
 
     def make_env(idx, readout=None, w_task=None, stats=None):
         if v2:

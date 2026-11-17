@@ -1,0 +1,3 @@
+include: configs/tc1/common.yaml
+method: rule
+agent: {rule: 3}

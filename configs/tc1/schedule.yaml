@@ -1,0 +1,3 @@
+include: configs/tc1/common.yaml
+method: schedule
+agent: {early: 6, switch: 4, late: 3}

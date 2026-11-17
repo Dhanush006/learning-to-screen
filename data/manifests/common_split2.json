@@ -1,0 +1,14 @@
+{
+  "tag": "common_split2",
+  "sizes": {
+    "train": 6900,
+    "val": 3833,
+    "test": 4600
+  },
+  "tau": {
+    "ifng": 0.38965848088264465,
+    "il2": 0.39976927638053894
+  },
+  "cache_md5": "3d5c3db59bc1e2563b72c88a54cec23b",
+  "split": "split3(test_frac=0.3,val_frac=0.25,seed=0)"
+}

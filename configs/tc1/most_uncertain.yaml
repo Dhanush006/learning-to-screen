@@ -1,0 +1,2 @@
+include: configs/tc1/common.yaml
+method: most_uncertain

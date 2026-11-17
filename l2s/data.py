@@ -140,6 +140,63 @@ def proxy_threshold(y: np.ndarray, train_idx: np.ndarray, hit_frac: float = 0.05
     return float(np.quantile(np.abs(y[train_idx]), 1 - hit_frac))
 
 
+# ----- reserved independent screens (evaluated once, with frozen choices) -------------------------------------------
+INDEPENDENT = {
+    # name: (csv inside the GeneDisco 1.0.5 wheel, gene column, value transform as in the GeneDisco loader)
+    "tau": ("sanchezetal2021_21days.csv", "Symbol", lambda df: -df["RSA_Down"].astype(float)),
+    "sars": ("zhu_2021_sarscov2_host_factors.csv", "id", lambda df: -np.log(df["pos|score"].astype(float))),
+}
+
+
+def independent_cache_path(name: str) -> Path:
+    return Path(f"data/cache/indep_{name}.npz")
+
+
+def build_independent(name: str, raw_dir: Path = DEFAULT_RAW, calib_frac: float = 0.1, seed: int = 0) -> Path:
+    """Cache one reserved screen on STRING ∩ GenePT ∩ screen genes. A calib_frac subset of genes is set aside to fix
+    the proxy threshold tau and never enters a campaign pool."""
+    import glob
+    import zipfile
+
+    fname, gcol, fn = INDEPENDENT[name]
+    whl = glob.glob(str(Path(raw_dir) / "genedisco_wheel" / "genedisco-1.0.5-*.whl"))[0]
+    with zipfile.ZipFile(whl) as z:
+        raw = z.read(f"genedisco/datasets/screens/{fname}").decode("utf-8-sig")
+    import io
+
+    df = pd.read_csv(io.StringIO(raw))
+    y = pd.Series(fn(df).values, index=df[gcol].astype(str)).groupby(level=0).mean().dropna()
+    fs, fg = _string_features(Path(raw_dir)), _genept_features(Path(raw_dir))
+    common = sorted(set(fs.index) & set(fg.index) & set(y.index))
+    X = np.hstack([fs.loc[common].values, fg.loc[common].values]).astype(np.float32)
+    perm = np.random.default_rng([seed, 7]).permutation(len(common))
+    n_cal = int(round(calib_frac * len(common)))
+    p = independent_cache_path(name)
+    np.savez(p, X=X, genes=np.array(common), blocks=np.array([fs.shape[1], fg.shape[1]]),
+             **{f"y_{name}": y.loc[common].values.astype(np.float32)}, calib=np.sort(perm[:n_cal]),
+             pool_genes=np.sort(perm[n_cal:]))
+    return p
+
+
+def load_independent(name: str):
+    z = np.load(independent_cache_path(name), allow_pickle=False)
+    ds = Dataset(X=z["X"], y={name: z[f"y_{name}"]}, genes=z["genes"], blocks=tuple(int(b) for b in z["blocks"]))
+    return ds, z["calib"], z["pool_genes"]
+
+
+def standardize_with_reference(ds_new: Dataset, ds_ref: Dataset, ref_train_idx: np.ndarray) -> Dataset:
+    """Standardise a new screen's features with the reference (training-gene) statistics and block weights."""
+    mean = ds_ref.X[ref_train_idx].mean(axis=0)
+    std = ds_ref.X[ref_train_idx].std(axis=0) + 1e-8
+    Xs = ((ds_new.X - mean) / std).astype(np.float32)
+    if len(ds_ref.blocks) > 1:
+        start = 0
+        for d in ds_ref.blocks:
+            Xs[:, start:start + d] *= np.sqrt(D_REF / (len(ds_ref.blocks) * d))
+            start += d
+    return Dataset(X=Xs, y=ds_new.y, genes=ds_new.genes, blocks=ds_new.blocks)
+
+
 def standardize(X: np.ndarray, fit_idx: np.ndarray):
     mean = X[fit_idx].mean(axis=0)
     std = X[fit_idx].std(axis=0) + 1e-8
@@ -195,6 +252,11 @@ def standardized_dataset(ds: Dataset, train_idx: np.ndarray) -> Dataset:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
+    if cmd == "build-independent":
+        for nm in INDEPENDENT:
+            p = build_independent(nm)
+            ds, cal, pg = load_independent(nm)
+            print(nm, "genes", len(ds.genes), "calibration", len(cal), "pool genes", len(pg), "md5", file_md5(p))
     if cmd == "build-common":
         paths = build_common_caches()
         for f, p in paths.items():

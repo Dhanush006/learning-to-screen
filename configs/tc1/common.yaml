@@ -1,0 +1,4 @@
+# Targeted cycle 1 (schema 3): legal observations, 3-way gene split, validation-only runs unless eval.mode=test.
+data: {features: both, split_version: 2, val_frac: 0.25}
+env: {schema: 3, rule_set: v3, predictor: hybrid, k: 16, shrink: 2.0, obs_mode: full}  # hybrid16 chosen in stage 1
+eval: {mode: val, n_val_pools: 100, n_test_pools: 200}
