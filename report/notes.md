@@ -41,3 +41,16 @@
 - Interpretation: which rule's batch holds more true hits in a round is mostly luck given these features. The oracle
   gap (0.195 vs 0.159) is not learnable from the observed state. This explains why every learned rule-selector ties
   the rules, and why imitation adds little.
+
+## k-means as a 7th action (core_k; 10 seeds; 200 paired test pools)
+| | IFN-γ | IL-2 |
+|---|---|---|
+| DQN + k-means action | 0.1624 ± 0.0010 | 0.2282 ± 0.0015 |
+| vs validation-chosen rule | +0.010 [0.005, 0.016] | +0.012 [0.004, 0.020] |
+| vs best rule in hindsight | -0.001 [-0.005, 0.003] (k-means) | +0.007 [-0.001, 0.015] (greedy) |
+| vs 6-action DQN | +0.004 [0.002, 0.006] | +0.007 [0.003, 0.011] |
+| bandit with the same 7 actions | 0.157 | 0.214 |
+| tabular Q with the same 7 actions | 0.159 | 0.218 |
+- Learned schedule (action share by round): early rounds use random + k-means (IFN-γ: k-means 35% at round 1 -> 4% at round 10; IL-2: random 26% -> 1%, k-means 39% -> 1%); late rounds use UCB β=1-4. Explore/diversify early, exploit late.
+- k-means alone is poor on IL-2 (0.200), yet DQN gains by using it early only. The win comes from within-campaign switching, which no fixed rule and no context-free bandit can do.
+- "Best in hindsight" is the max over 8 rules chosen on the test pools themselves, so it is optimistically biased.

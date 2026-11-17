@@ -57,7 +57,7 @@ def paired_table(results_root="results", exp="core_both", baselines="configs/bas
     bootstrap 95% CI over pools, and enrichment over random."""
     base = json.loads(Path(baselines).read_text())
     df = collect(results_root)
-    df = df[df.exp == exp]
+    df = df[df.exp.isin([exp] if isinstance(exp, str) else list(exp))]
     rng = np.random.default_rng(seed)
     out = []
     for r, g in df.groupby("readout"):

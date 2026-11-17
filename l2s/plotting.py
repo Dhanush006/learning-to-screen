@@ -16,8 +16,9 @@ ACCENT, GREY = "#1f5fbf", "#8a8a8a"
 LABELS = {"rule-0": "random", "rule-1": "greedy (β=0)", "rule-2": "UCB β=0.5", "rule-3": "UCB β=1",
           "rule-4": "UCB β=2", "rule-5": "UCB β=4", "most_uncertain": "most uncertain", "kmeans": "k-means diversity",
           "bandit": "Thompson bandit", "tabq": "tabular Q", "sarsa": "SARSA", "tabq-rich": "tabular Q (rich)",
-          "dqn": "DQN", "ppo": "PPO", "a2c": "A2C", "sac": "SAC"}
-EXPS_DEFAULT = ("core_both",)  # main results: STRING + GenePT features
+          "dqn": "DQN", "ppo": "PPO", "a2c": "A2C", "sac": "SAC",
+          "dqn+km": "DQN (+k-means action)", "tabq+km": "tabular Q (+k-means)", "bandit+km": "bandit (+k-means)"}
+EXPS_DEFAULT = ("core_both", "core_k")  # main results: STRING + GenePT features
 
 
 def _label(v: str) -> str:
@@ -39,7 +40,7 @@ def fig_core_bars(results_root="results", out_dir="report/figures", exps=EXPS_DE
     fig, axes = plt.subplots(1, len(readouts), figsize=(5.2 * len(readouts), 4.2), sharex=False)
     for ax, r in zip(np.atleast_1d(axes), readouts):
         t = tab[tab.readout == r].sort_values("return")
-        colors = [ACCENT if v in ag.LEARNED or v.split("-")[0] in ag.LEARNED else GREY for v in t.variant]
+        colors = [ACCENT if v.split("+")[0].split("-")[0] in ag.LEARNED else GREY for v in t.variant]
         ax.barh([_label(v) for v in t.variant], t["return"], xerr=t.se, color=colors, capsize=3)
         base = t.loc[t.variant == "rule-0", "return"]
         if len(base):
@@ -70,7 +71,7 @@ def fig_curves(results_root="results", out_dir="report/figures", exps=EXPS_DEFAU
     df = _load(results_root, exps)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    variants = variants or ["rule-0", "rule-1", "rule-4", "kmeans", "bandit", "tabq", "dqn"]
+    variants = variants or ["rule-0", "rule-1", "kmeans", "bandit+km", "dqn", "dqn+km"]
     readouts = sorted(df.readout.unique())
     fig, axes = plt.subplots(1, len(readouts), figsize=(5.2 * len(readouts), 4.0))
     rows = []
