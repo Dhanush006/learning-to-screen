@@ -6,3 +6,17 @@ logs/
 *.pyc
 __pycache__/
 *.egg-info/
+.DS_Store
+
+# Local working files: kept on disk, not published
+AGENT_HANDOFF.md
+PLAN.md
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+report/figures/AI Images/
+
+# LaTeX build files
+*.aux
+*.out
+report/**/*.log

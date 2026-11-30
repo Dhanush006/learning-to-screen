@@ -1,0 +1,37 @@
+assay_cost,campaign_spend,cycle,item,value,gain_hits
+10.0,3520.0,TC2,cost per expected hit: random,198.44401572806004,
+10.0,3520.0,TC2,cost per expected hit: schedule,91.86283211141337,
+10.0,3520.0,TC2,cost per expected hit: A2C warm full,90.98992919989351,
+10.0,3520.0,TC2,break-even extra cost: schedule vs random (observed gain),4083.9777928421204,
+10.0,3520.0,TC2,"break-even controller cost: RL vs schedule, observed gain",33.768772825395565,0.36759995364000986
+10.0,3520.0,TC2,"break-even controller cost: RL vs schedule, zero gain",0.0,0.0
+10.0,3520.0,TC2,"break-even controller cost: RL vs schedule, upper 95% limit (favourable scenario)",101.89424637959311,1.109199923816995
+10.0,3520.0,TC2,"break-even controller cost: RL vs schedule, lower 95% limit (downside)",-36.56692501799347,-0.39806006605200517
+10.0,3520.0,TC4,"break-even controller cost: RL vs schedule, observed gain",48.748539226486095,0.5306666266000022
+10.0,3520.0,TC4,"break-even controller cost: RL vs schedule, zero gain",0.0,0.0
+10.0,3520.0,TC4,"break-even controller cost: RL vs schedule, upper 95% limit (favourable scenario)",117.40222758256951,1.2780166350649995
+10.0,3520.0,TC4,"break-even controller cost: RL vs schedule, lower 95% limit (downside)",-19.78725889404484,-0.21540005287499076
+50.0,17600.0,TC2,cost per expected hit: random,992.2200786403002,
+50.0,17600.0,TC2,cost per expected hit: schedule,459.3141605570669,
+50.0,17600.0,TC2,cost per expected hit: A2C warm full,454.9496459994676,
+50.0,17600.0,TC2,break-even extra cost: schedule vs random (observed gain),20419.888964210604,
+50.0,17600.0,TC2,"break-even controller cost: RL vs schedule, observed gain",168.84386412697782,0.36759995364000986
+50.0,17600.0,TC2,"break-even controller cost: RL vs schedule, zero gain",0.0,0.0
+50.0,17600.0,TC2,"break-even controller cost: RL vs schedule, upper 95% limit (favourable scenario)",509.47123189796554,1.109199923816995
+50.0,17600.0,TC2,"break-even controller cost: RL vs schedule, lower 95% limit (downside)",-182.83462508996735,-0.39806006605200517
+50.0,17600.0,TC4,"break-even controller cost: RL vs schedule, observed gain",243.74269613243044,0.5306666266000022
+50.0,17600.0,TC4,"break-even controller cost: RL vs schedule, zero gain",0.0,0.0
+50.0,17600.0,TC4,"break-even controller cost: RL vs schedule, upper 95% limit (favourable scenario)",587.0111379128475,1.2780166350649995
+50.0,17600.0,TC4,"break-even controller cost: RL vs schedule, lower 95% limit (downside)",-98.9362944702242,-0.21540005287499076
+100.0,35200.0,TC2,cost per expected hit: random,1984.4401572806005,
+100.0,35200.0,TC2,cost per expected hit: schedule,918.6283211141338,
+100.0,35200.0,TC2,cost per expected hit: A2C warm full,909.8992919989352,
+100.0,35200.0,TC2,break-even extra cost: schedule vs random (observed gain),40839.77792842121,
+100.0,35200.0,TC2,"break-even controller cost: RL vs schedule, observed gain",337.68772825395564,0.36759995364000986
+100.0,35200.0,TC2,"break-even controller cost: RL vs schedule, zero gain",0.0,0.0
+100.0,35200.0,TC2,"break-even controller cost: RL vs schedule, upper 95% limit (favourable scenario)",1018.9424637959311,1.109199923816995
+100.0,35200.0,TC2,"break-even controller cost: RL vs schedule, lower 95% limit (downside)",-365.6692501799347,-0.39806006605200517
+100.0,35200.0,TC4,"break-even controller cost: RL vs schedule, observed gain",487.4853922648609,0.5306666266000022
+100.0,35200.0,TC4,"break-even controller cost: RL vs schedule, zero gain",0.0,0.0
+100.0,35200.0,TC4,"break-even controller cost: RL vs schedule, upper 95% limit (favourable scenario)",1174.022275825695,1.2780166350649995
+100.0,35200.0,TC4,"break-even controller cost: RL vs schedule, lower 95% limit (downside)",-197.8725889404484,-0.21540005287499076

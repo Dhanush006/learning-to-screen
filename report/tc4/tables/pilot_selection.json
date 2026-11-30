@@ -1,0 +1,60 @@
+{
+  "a2c_gae": {
+    "scores": {
+      "lam0.95": {
+        "seeds": 2,
+        "mean_val_incremental_hits": 38.295000076293945,
+        "per_seed": [
+          38.599998474121094,
+          37.9900016784668
+        ],
+        "evidence": {
+          "seed30": "verified",
+          "seed31": "verified"
+        }
+      },
+      "lam0.8": {
+        "seeds": 2,
+        "mean_val_incremental_hits": 38.364999771118164,
+        "per_seed": [
+          38.43000030517578,
+          38.29999923706055
+        ],
+        "evidence": {
+          "seed30": "verified",
+          "seed31": "verified"
+        }
+      }
+    },
+    "chosen": "lam0.8"
+  },
+  "ppo": {
+    "scores": {
+      "eps0.2": {
+        "seeds": 2,
+        "mean_val_incremental_hits": 36.900001525878906,
+        "per_seed": [
+          36.33000183105469,
+          37.470001220703125
+        ],
+        "evidence": {
+          "seed30": "verified",
+          "seed31": "verified"
+        }
+      },
+      "eps0.1": {
+        "seeds": 2,
+        "mean_val_incremental_hits": 38.170000076293945,
+        "per_seed": [
+          38.40999984741211,
+          37.93000030517578
+        ],
+        "evidence": {
+          "seed30": "verified",
+          "seed31": "verified"
+        }
+      }
+    },
+    "chosen": "eps0.1"
+  }
+}

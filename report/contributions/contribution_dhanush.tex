@@ -1,0 +1,255 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\setlist{itemsep=2pt, topsep=3pt}
+\newcommand{\ifng}{IFN-$\gamma$}
+\newcommand{\iltwo}{IL-2}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{Individual Contribution Statement}\\[2pt]\large Learning to Screen: Reinforcement Learning for Budgeted Genetic Perturbation Screens\\[2pt]\normalsize CSCE 642 Deep Reinforcement Learning, Final Project}
+\author{Dhanush Dhana Shekar (UIN 937005904)\\[2pt]\small Team: Dhanush Dhana Shekar (UIN 937005904); Shruthi Venkataraman (UIN 137007875)}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\section{Summary}
+This statement describes the contribution of Dhanush to the project. The project divides into 16 work packages. For each package, the team named one \emph{lead} and, where relevant, one \emph{support} author. The lead directed the work, made or approved the design decisions, and reviewed the outputs. The support author took part in the discussion and the review. Both authors discussed the idea and the overall design. Table~\ref{tab:summary} lists the role of Dhanush in each package. Section~\ref{sec:led} describes the 10 packages that Dhanush led, and Section~\ref{sec:sup} the 2 packages that Dhanush supported. All numbers are hits per campaign on held-out test campaigns with 95\% confidence intervals from the crossed bootstrap, as in the final report, unless a line says otherwise.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{@{}rLll@{}}\toprule
+\# & Work package & Role of Dhanush & Other author \\ \midrule
+1 & Problem framing & Lead & Shruthi (support) \\
+2 & Data curation & Lead & --- \\
+3 & Environment design & Support & Shruthi (lead) \\
+4 & Predictor & Lead & --- \\
+5 & Bandit baselines & Lead & --- \\
+6 & Compute infrastructure & --- & Shruthi (lead) \\
+7 & Value-based RL (TC1) & Lead & --- \\
+8 & Policy gradient and imitation (TC2) & Lead & --- \\
+9 & History and gene-level input (TC3) & Lead & Shruthi (support) \\
+10 & Course-method extension (TC4) & Lead & --- \\
+11 & Evaluation design & --- & Shruthi (lead) \\
+12 & Audit and review & --- & Shruthi (lead) \\
+13 & Practical analysis & Lead & --- \\
+14 & Writing & Support & Shruthi (lead) \\
+15 & Video & --- & Shruthi (lead) \\
+16 & Release & Lead & --- \\
+\bottomrule\end{tabularx}
+\caption{Role of Dhanush in each work package.}\label{tab:summary}\end{table}
+
+\section{Packages led by Dhanush}
+\label{sec:led}
+
+\subsection{Package 1: Problem framing}
+\textbf{Role.} Lead (Dhanush); support: Shruthi. This package defines the problem, the research question and the place of the project in the literature.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item The budgeted screen is a finite-horizon, partially observed Markov decision process (POMDP). One episode is one campaign: a pool of 3{,}000 genes, one common random batch of 32 genes, then 10 chosen batches of 32. The budget is 352 assays.
+  \item The action is one of 8 batch-acquisition rules, not one gene. A per-gene action space has $\binom{3000}{32}$ batches, which the available data cannot support.
+  \item The reward is the number of new hits in a batch divided by the hits in the pool ($\gamma = 1$). The return is the recall of the 320 chosen assays.
+  \item The research question is narrow: does a controller that changes the rule in response to the campaign state find more hits than the strongest fixed rule? This framing follows the open problem that GeneDisco names (long-horizon acquisition).
+  \item Four stage questions (TC1--TC4) divide the work: predictor and DQN; policy gradient from a cloned schedule; history and gene-level input; further course methods.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item The project proposal and the literature survey (submitted earlier in the course).
+  \item Sections 1--3 of the final report: introduction, related work and problem formulation.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{project-proposal/proposal.tex}, \path{literature-survey/survey.tex}; \path{report/final_report.tex} (Sections 1--3).\par}
+
+\subsection{Package 2: Data curation}
+\textbf{Role.} Lead (Dhanush); no support author. This package supplies every input that the simulator reads: the screen outcomes, the gene features and the gene splits.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Outcomes: the Schmidt et al.\ \ifng{} and \iltwo{} CRISPR screens, as distributed with GeneDisco. The target $y_g$ is the MAGeCK log-fold change (column \texttt{pos|lfc}), averaged over the two donors.
+  \item Features: the 799-d STRING Mashup network embedding and the 1{,}536-d GenePT text embedding (Zenodo 10833191, CC BY 4.0). All feature sets use the same gene set: the intersection of both embeddings and both screens, so that a feature comparison is not confounded by gene coverage.
+  \item Splits: one fixed split into training (6{,}900), validation (3{,}833) and test (4{,}600) genes. Policies train on training genes; every tuned choice uses validation genes.
+  \item Reserved screens: Sanchez et al.\ (tau, neurons) and Zhu et al.\ (SARS-CoV-2 entry) stay untouched until the frozen TC1 assessment. Their proxy-hit threshold comes from a separate 10\% calibration subset.
+  \item Checks: \texttt{sanity\_checks} asserts the gene count and that the nearest neighbours of CD3E include CD3G, CD247 and CD3D.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item A reproducible data cache and gene manifests that every stage reads unchanged.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/data.py}, \path{scripts/download_data.sh}, \path{data/manifests/}, \path{tests/test_data.py}.\par}
+
+\subsection{Package 4: Predictor}
+\textbf{Role.} Lead (Dhanush); no support author. This package builds the model that the acquisition rules score: it predicts the effect of every untested gene from the measured genes.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Bootstrap kernel-ridge ensemble in dual form: $\alpha = (K + \lambda I)^{-1}(y - \bar y\mathbf{1})$, $\lambda = 3{,}000$, 5 bootstrap members. The member mean is $\mu$ and the member standard deviation is $\sigma$.
+  \item Feature set and $\lambda$: 3 feature sets (STRING, GenePT, both) $\times$ $\lambda \in \{300, 1{,}000, 3{,}000, 10{,}000\}$ on validation campaigns. Both blocks with $\lambda = 3{,}000$ gave the best return of the best rule. Each block is standardised on training genes and scaled to equal total weight in the kernel.
+  \item Hybrid correction: $\tilde\mu_g = \mu_g + \delta_g$, with $\delta_g = \sum_j w_{gj} r_j / (\sum_j w_{gj} + 2)$ over the 16 most similar measured genes, $w = \max(\cos, 0)$, and $r_j$ the 5-fold cross-fitted (honest) residual. The constant 2 shrinks $\delta$ towards 0 when neighbours are few or dissimilar.
+  \item Calibration check: the $2\sigma$ intervals covered only 19--38\% of outcomes, so $\sigma$ is used as a ranking heuristic, not as a posterior.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item Validation: the hybrid with $k = 16$ found 4.1--4.3 more \iltwo{} hits than ridge under the same rule, and it raised top-32 precision from 0.101 to 0.118.
+  \item Frozen test assessment (hybrid $-$ ridge): +2.21 [1.15, 3.24] \iltwo{} hits under the schedule, +3.18 [1.99, 4.39] under UCB $\beta = 1$, and +0.77 [0.20, 1.35] and +1.28 [0.66, 1.93] on the reserved tau screen.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/surrogate.py}, \path{tests/test_surrogate.py}, \path{report/hparams.md}.\par}
+
+\subsection{Package 5: Bandit baselines}
+\textbf{Role.} Lead (Dhanush); no support author. This package builds the strongest fixed baseline, against which every learned controller is compared.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item UCB rules score genes by $|\tilde\mu| + \beta\sigma$: exploitation of the prediction plus a bonus for model uncertainty. The absolute value is used because a hit is defined by absolute effect.
+  \item A rule bandit treats the 8 rules as arms and applies Thompson sampling to observable proxy hits.
+  \item A schedule search over 18 schedules (random or k-means for 2, 4 or 6 rounds, then greedy, UCB $\beta = 1$ or UCB $\beta = 2$) on validation campaigns selected \emph{random for two rounds, then UCB $\beta = 1$}.
+  \item A probability-of-hit ranking reached 35.50 \iltwo{} validation hits, below plain UCB, so it was not added to the action set.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item Validation: the schedule found 38.55 \iltwo{} hits against 37.81 for the best single rule, and 24.57 \ifng{} hits against 23.99.
+  \item Test (500 \iltwo{} campaigns): 38.32 hits against 17.74 for random selection, a difference of +20.58 [19.78, 21.37] hits ($2.16\times$ the yield). This is the largest effect in the project.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/envs/selection.py}, \path{l2s/policies/rules.py}, \path{l2s/policies/bandit.py}, \path{report/tc1/decision_log.md}.\par}
+
+\subsection{Package 7: Value-based RL (TC1)}
+\textbf{Role.} Lead (Dhanush); no support author. This package tests whether a value-based controller beats the schedule, and isolates the source of any gain.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Double DQN: a $2 \times 64$ MLP, Huber loss, AdamW with learning rate $10^{-3}$, target update every 1{,}000 transitions, replay 50{,}000, minibatch 64 after 500 warm-up transitions, $\epsilon$ from 1 to 0.05 over half of training, rewards scaled by 100.
+  \item Optimiser sweep: learning rate $\{10^{-3}, 3 \times 10^{-4}\}$ $\times$ target update $\{250, 1{,}000\}$ $\times$ double on/off, 2 seeds each, on validation.
+  \item Three matched variants: full state ($\gamma = 1$), round-only (clock and budget only) and myopic ($\gamma = 0$).
+  \item Horizon: the 1{,}000-episode pilot failed the +1-hit rule. One matched 4{,}000-episode check was declared before it ran; the validation curves then levelled off.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item Frozen assessment (200 test pools per readout, reserved screens with the \iltwo{} choices unchanged): DQN full state $-$ schedule = +0.39 [$-1.08$, 1.80] \iltwo{} hits and $-0.04$ [$-0.89$, 0.87] \ifng{} hits. No DQN variant beat the schedule on any of the four screens.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/torchsim/vec.py}, \path{l2s/agents/dqn.py}, \path{scripts/tc1_final_analysis.py}, \path{report/tc1/results_final.csv}.\par}
+
+\subsection{Package 8: Policy gradient and imitation (TC2)}
+\textbf{Role.} Lead (Dhanush); no support author. This package tests whether an on-policy learner that starts from the schedule can improve on it.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Pilot: \{REINFORCE, A2C\} $\times$ learning rate $\{3 \times 10^{-4}, 10^{-3}\}$ $\times$ \{clone, scratch\} $\times$ 2 seeds (16 validation runs). The frozen rule selected A2C with $3 \times 10^{-4}$; its margin over REINFORCE was only 0.02 hits.
+  \item A2C: separate $2 \times 64$ actor and critic, one-step TD advantage standardised per update, entropy coefficient 0.01, gradient clip 1.0, 16 campaigns per update, 250 updates.
+  \item Behaviour cloning: the actor is fitted to the schedule on 200 training campaigns with an $\epsilon$-soft target (0.9 teacher, 0.1 uniform). The first layer starts at zero except on the 2 clock inputs, so the greedy clone reproduces the schedule exactly (verified on 50 validation campaigns). The critic is pre-fitted to the schedule's returns.
+  \item Ablations: scratch start, clock-only input and $\gamma = 0$, each with 5 seeds $\times$ 4{,}000 campaigns.
+  \item A two-step delayed-reward toy checks the credit-assignment limit of a one-step critic.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item Primary (500 \iltwo{} test campaigns): A2C $-$ schedule = +0.37 [$-0.40$, 1.11] hits; a gain of 2 or more hits is excluded.
+  \item Clock-only and myopic A2C both collapsed to the greedy rule and found about 0.9 fewer hits than the schedule.
+  \item Secondary: discovery-curve AUC +0.0090 [0.0060, 0.0120]; after 96 assays A2C had found 8.12 hits against 4.76.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/torchsim/pg.py}, \path{l2s/run_pg.py}, \path{scripts/tc2_analysis.py}, \path{report/tc2/plan.md}, \path{report/tc2/decision_log.md}, \path{tests/test_tc2.py}.\par}
+
+\subsection{Package 9: History and gene-level input (TC3)}
+\textbf{Role.} Lead (Dhanush); support: Shruthi. This package tests whether the 32-number summary discards information that a richer actor could use.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Three arms, each initialised from an exact clone of the schedule: C1 MLP on the summary (6{,}792 actor parameters); C2 GRU(64) over the summary and the previous action (32{,}456); C3 adds a permutation-invariant set encoder over the measured genes and the 256 current proposals (61{,}000).
+  \item Set encoder: a shared token MLP $24 \to 32 \to 32$, masked mean and max over measured tokens, mean per rule and max over proposals, then Linear $352 \to 64$. The 64-d embedding joins the summary and the previous action before Linear $105 \to 64$, LayerNorm and the GRU.
+  \item Learnability probe on training genes: 140 base campaigns $\times$ decision rounds $\{1, 3, 6\}$ $\times$ 8 actions (3{,}360 replays). A ridge probe predicts the value of each action from features at the decision point.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item Co-primary contrasts (500 \iltwo{} test campaigns): C2 $-$ C1 = $-0.70$ [$-1.36$, $-0.04$] (history did not help) and C3 $-$ C2 = $-0.69$ [$-1.58$, 0.18] (inconclusive). All three C3 seeds converged to the greedy rule.
+  \item Probe: +0.52 [0.04, 1.00] hits from the summary and +0.32 [$-0.10$, 0.76] from history, against +6.37 [5.63, 7.14] for a privileged choice. Most of the spread between rules depends on unobservable outcomes.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/torchsim/hist.py}, \path{l2s/run_tc3.py}, \path{scripts/tc3_learnability.py}, \path{scripts/tc3_analysis.py}, \path{report/tc3/plan.md}, \path{tests/test_tc3.py}.\par}
+
+\subsection{Package 10: Course-method extension (TC4)}
+\textbf{Role.} Lead (Dhanush); no support author. This package tests three further course methods on the final setup under one frozen claim rule.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Claim rule: legal observation (tested), the TC2 setup and clone, choices on validation campaigns only, and greedy evaluation on the 500 \iltwo{} test campaigns with the crossed bootstrap and the $\pm 2$-hit margin.
+  \item A1, A2C with GAE($\lambda$): $\hat A_t = \delta_t + \gamma\lambda(1 - d_t)\hat A_{t+1}$. A test confirms that $\lambda = 0$ gives the one-step A2C update. $\lambda = 0.8$ was selected over 0.95 (38.37 against 38.30 validation hits).
+  \item A2, PPO: clipped surrogate, 4 epochs per batch of 16 campaigns, $\lambda = 0.95$. A test confirms that one epoch gives the GAE update. $\epsilon = 0.1$ was selected over 0.2 (38.17 against 36.90).
+  \item A10, CMA-ES: an 80-d open-loop schedule (10 rounds $\times$ 8 rules), $\sigma_0 = 0.5$, population 17, 50 generations, 128 fresh training campaigns per generation.
+  \item One Slurm job ran the pilot, the selection, 13 main runs and the analysis in 1 h 11 min; every output file matches the SHA-256 hash recorded at the end of its run.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item A1 $-$ A0 = $-0.39$ [$-1.04$, 0.26], A2 $-$ A0 = $-0.60$ [$-1.27$, 0.06], A10 $-$ schedule = $-0.19$ [$-1.15$, 0.72] hits. All seven intervals lie inside $\pm 2$ hits.
+  \item A0 (one-step A2C, new seeds) replicated TC2: +0.53 hits and +0.0094 AUC against the schedule. The three CMA-ES runs returned three different schedules; none beat the schedule on validation.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/torchsim/pg_ext.py}, \path{l2s/torchsim/cmaes_sched.py}, \path{l2s/run_tc4.py}, \path{scripts/tc4_analysis.py}, \path{report/tc4/plan.md}, \path{tests/test_tc4.py}, \path{slurm/tc4_p1.slurm}.\par}
+
+\subsection{Package 13: Practical analysis}
+\textbf{Role.} Lead (Dhanush); no support author. This package translates the accepted results into cost and time for a laboratory, with every assumption stated.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Cost per expected hit: $352c / \mathbb{E}[H]$ for an assay cost $c$ (ratio of means). Random $19.84c$, schedule $9.19c$, A2C $9.10c$.
+  \item Break-even controller cost: $K = S(H_\mathrm{new} - H_\mathrm{old}) / H_\mathrm{old}$ with $S = 352c$, evaluated at the observed gain and at both 95\% limits.
+  \item Earlier discovery: checkpoint differences with the crossed bootstrap and first crossings of 5, 10, 20 and 30 mean hits, without interpolation.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item Guided selection lowers the cost per expected hit by 53.7\%. At a hypothetical \$50 per assay, the RL controller could cost at most \$168.84 per campaign at the observed gain; the lower 95\% limit allows a loss.
+  \item After 96 assays A2C led by +3.36 [2.95, 3.80] hits; both methods run 11 batches, so there is no calendar gain if follow-up waits for the full screen.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{scripts/tc2_impact.py}, \path{scripts/practical_gain.py}, \path{report/practical/}.\par}
+
+\subsection{Package 16: Release}
+\textbf{Role.} Lead (Dhanush); no support author. This package makes the work reproducible and delivers it.
+
+\textbf{Status.} In progress: the repository is not yet public and the submission is pending.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item README: installation, data download, the test suite (118 tests), and the commands that rebuild each table and figure from saved runs.
+  \item Public GitHub repository and course submission.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{README.md}.\par}
+
+\section{Packages supported by Dhanush}
+\label{sec:sup}
+
+\subsection{Package 3: Environment design}
+\textbf{Role.} Support (Dhanush); lead: Shruthi. This package defines what the controller can do, what it can see, and how a campaign is scored.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Actions: 8 rules. Random; UCB $|\tilde\mu| + \beta\sigma$ with $\beta \in \{0, 0.5, 1, 2, 4\}$; k-means diversity over the top 320 genes; and local16, the similarity-weighted mean of measured $y$ over the 16 nearest measured genes.
+  \item Observation: 32 numbers built only from measured genes. There are 16 summary features (clock 2, proxy-hit rates 3, prediction summaries 5, model quality 5, residual correction 1) and 2 features per rule (mean predicted $|\mu|$ of the proposal and its mean pairwise cosine similarity).
+  \item Hits: a gene is a hit if $|y|$ is in the top 5\% of its pool (about 150 hits per pool). This cutoff depends on unmeasured outcomes, so it feeds only the reward and the metrics.
+  \item Pairing: per-round randomness is seeded by (pool, round). Two methods on the same pool therefore share the initial batch and the bootstrap draws.
+  \item Information boundary: an earlier observation exposed the true hit rate and the recovered-hit fraction. The repaired observation removes both. Non-interference tests change only unmeasured outcomes and require identical observations, proposals, actions and bandit updates. A negative-control test confirms that the old observation fails this check.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item A Gymnasium-style environment with a tested information boundary, used by every stage.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/envs/core.py}, \path{l2s/envs/selection.py}, \path{l2s/envs/features.py}, \path{tests/test_tc1.py} (\texttt{test\_noninterference\_*}, \texttt{test\_negative\_control\_schema1\_leaks}).\par}
+
+\subsection{Package 14: Writing}
+\textbf{Role.} Support (Dhanush); lead: Shruthi. This package presents the work: the final report, its figures and a companion study guide.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Final report: a 13-page two-column LaTeX paper organised by research question, with every figure and table placed next to its first citation and every number traced to an accepted result table.
+  \item Figures: result plots drawn with matplotlib from the saved run logs; a column-width redraw of the TC1 assessment; schematic figures whose labels and wiring were checked and corrected against the code.
+  \item Companion guide: an interactive explanation of each section in Simplified Technical English, with term tables and worked examples.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item The submitted report and its reproducible figures.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{report/final_report.tex}, \path{scripts/report_figures.py}, \path{scripts/fix_ai_figures.py}, \path{report/companion/companion_guide.html}.\par}
+
+\section{Verification}
+All code of the project is checked by a test suite of 118 tests, including the non-interference tests of the information boundary and exact-equivalence tests between learners (GAE with $\lambda = 0$ equals one-step A2C; PPO with one epoch equals GAE). Each stage was reviewed against its frozen plan before its results were accepted.
+
+\end{document}

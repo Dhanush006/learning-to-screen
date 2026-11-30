@@ -1,0 +1,9 @@
+# TC3 Stage B evaluation-only extension (third submission; Dhanush's authorisation, 2026-11-18). Job 20590254 hit the
+# 7,200 s GPU cap after 26 of 31 commands; these are its unfinished lines 27-31, unchanged. Test evaluation only
+# (500 IL-2 test pools each); no training/replay campaigns. gru_summary seed1 retries its killed attempt.
+# Runs ONLY through: sbatch --time=00:25:00 --export=ALL,JOBLIST=configs/jobs/tc3/stageB_evals.txt,LAUNCH_CONFIG=configs/tc3/evals_cap.yaml,ALLOC_S=1200 slurm/tc3_stageB.slurm
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_summary/seed1 --set eval.mode=test --set tc3.ledger_retry=true --out results/tc3/final/gru_summary/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_summary/seed2 --set eval.mode=test --out results/tc3/final/gru_summary/seed2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_rich/seed0 --set eval.mode=test --out results/tc3/final/gru_rich/seed0 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_rich/seed1 --set eval.mode=test --out results/tc3/final/gru_rich/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set eval.mode=test --out results/tc3/final/schedule --device cuda

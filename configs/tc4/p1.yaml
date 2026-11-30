@@ -1,0 +1,15 @@
+# TC4 P1 (course methods on the final setup). Frozen in report/tc4/plan.md before any TC4 outcome.
+# Environment, actions, observation statistics, schedule and clone copied from configs/tc2/pg.yaml (TC2 final setup).
+include: configs/tc1/common.yaml
+method: tc4
+env: {actions: [0, 1, 2, 3, 4, 5, 6, 8], readout: il2}      # policy index 7 -> proposal 8 (local16)
+data: {obs_stats_fixed: data/cache/obs_stats_torch_245ed29ded9e_il2.npz}
+schedule: {early: 0, switch: 2, late: 3}                       # decision rounds 1-2 random, then UCB beta=1
+clone: {path: results/tc2_gpu/clone/clone.pt}                  # the TC2 clone (greedy = schedule), reused as is
+# TC2 main-matrix settings (A2C lr 3e-4, clone start, full observation, gamma 1); lam/clip_eps/epochs only used by
+# agent.algo = a2c_gae / ppo
+agent: {algo: a2c, lr: 3.0e-4, gamma: 1.0, init: clone, obs: full, ent_coef: 0.01, clip: 1.0, reward_scale: 100.0,
+        n_envs: 16, lam: 0.0, clip_eps: 0.2, epochs: 4}
+train: {episodes: 4000}
+cma: {generations: 50, pools: 128, sigma0: 0.5, popsize: null, batch: 272}   # popsize null = pycma default 4+3ln(80) = 17
+eval: {mode: val, n_val_pools: 100, n_test_pools: 500, batch: 100}

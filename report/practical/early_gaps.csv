@@ -1,0 +1,13 @@
+cycle,comparison,target_hits,batch_gap,days_earlier_at_1_day_per_batch,days_earlier_at_2_day_per_batch
+TC2,A2C warm full vs schedule,5.0,1.0,1.0,2.0
+TC4,A2C one-step (A0) vs schedule,5.0,1.0,1.0,2.0
+TC2,schedule vs random,5.0,0.0,0.0,0.0
+TC2,A2C warm full vs schedule,10.0,0.0,0.0,0.0
+TC4,A2C one-step (A0) vs schedule,10.0,0.0,0.0,0.0
+TC2,schedule vs random,10.0,3.0,3.0,6.0
+TC2,A2C warm full vs schedule,20.0,1.0,1.0,2.0
+TC4,A2C one-step (A0) vs schedule,20.0,1.0,1.0,2.0
+TC2,schedule vs random,20.0,,,
+TC2,A2C warm full vs schedule,30.0,0.0,0.0,0.0
+TC4,A2C one-step (A0) vs schedule,30.0,0.0,0.0,0.0
+TC2,schedule vs random,30.0,,,

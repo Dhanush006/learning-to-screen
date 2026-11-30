@@ -1,0 +1,64 @@
+{
+  "capped_campaigns_charged": 43220,
+  "gpu_seconds_charged": 8023.510229587555,
+  "cap_campaigns_original": 40000,
+  "cap_gpu_seconds_original": 7200,
+  "cap_campaigns_authorised_final": 44000,
+  "cap_gpu_seconds_authorised_final": 8800,
+  "by_kind": {
+    "clone": {
+      "attempts": 1,
+      "reserved": 500,
+      "actual": 500,
+      "done": 1,
+      "not_done": []
+    },
+    "replay": {
+      "attempts": 2,
+      "reserved": 6720,
+      "actual": 3360,
+      "done": 1,
+      "not_done": [
+        "learnability:results/tc3/learnability#1:failed:failed_rc1"
+      ]
+    },
+    "eval": {
+      "attempts": 33,
+      "reserved": 8100,
+      "actual": 7600,
+      "done": 32,
+      "not_done": [
+        "eval:results/tc3/final/gru_summary/seed1#1:failed:killed_at_deadline"
+      ]
+    },
+    "train": {
+      "attempts": 9,
+      "reserved": 36000,
+      "actual": 36000,
+      "done": 9,
+      "not_done": []
+    }
+  },
+  "sessions": {
+    "20588119@1794979392": {
+      "alloc": 7200.0,
+      "status": "failed_rc1",
+      "charged": 424.6574125289917
+    },
+    "20590254@1794979958": {
+      "alloc": 6775.342587471008,
+      "status": "killed_at_deadline",
+      "charged": 6745.859224796295
+    },
+    "20591521@1794988980": {
+      "alloc": 1200.0,
+      "status": "done",
+      "charged": 381.9470386505127
+    },
+    "20591953@1794992204": {
+      "alloc": 1247.5363240242004,
+      "status": "done",
+      "charged": 471.04655361175537
+    }
+  }
+}

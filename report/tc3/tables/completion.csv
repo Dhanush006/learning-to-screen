@@ -1,0 +1,15 @@
+item,trained,test_evaluated
+ff_summary seed0,True,True
+ff_summary seed1,True,True
+ff_summary seed2,True,True
+gru_summary seed0,True,True
+gru_summary seed1,True,True
+gru_summary seed2,True,True
+gru_rich seed0,True,True
+gru_rich seed1,True,True
+gru_rich seed2,True,True
+schedule,,True
+selected_schedule,,True
+clone_build,True,
+learnability,True,
+schedule_selection,True,

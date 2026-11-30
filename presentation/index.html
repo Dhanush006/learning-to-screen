@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning to Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+
+/* === BOX MODEL: padding must sit INSIDE the 1920x1080 slide, never extend it === */
+*,*::before,*::after{box-sizing:border-box}
+
+/* === SIGNAL DESIGN SYSTEM ===
+   Dual surface (navy / cream), antique gold as the single accent.
+   Source Serif 4 = voice, DM Sans = substance, IBM Plex Mono = metadata.
+   Authored at 1920x1080; the whole stage is scaled by one transform. */
+:root{
+  --navy:#1C2644; --navy-alt:#232F55; --cream:#F0ECE3; --cream-alt:#E6E0D4;
+  --warm:#E2DCD0; --muted-d:#8A96A8; --hint-d:#4E5A6E;
+  --ink:#1A2030;  --muted-l:#5A6270; --hint-l:#9AA0A8;
+  --gold:#C8A870; --bd-d:#2E3D5C; --bd-l:#CAC4B4;
+  --stage-bg:#10162a; --slide-bg:var(--navy);
+  --pad-x:144px; --pad-y:60px; --gap-lg:44px; --gap-md:28px; --gap-sm:14px;
+  --serif:"Source Serif 4",Georgia,serif; --sans:"DM Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",monospace;
+}
+
+/* === SURFACES === */
+.slide{font-family:var(--sans);display:grid;grid-template-rows:auto 1fr auto;
+  padding:var(--pad-y) var(--pad-x);color:var(--warm);background:var(--navy)}
+.slide.cream{background:var(--cream);color:var(--ink)}
+/* the 80px grid fingerprint, dark slides only */
+.slide:not(.cream)::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:80px 80px}
+.slide>*{position:relative;z-index:1}
+
+/* === CHROME === */
+.chrome,.foot{display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--mono);font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:var(--hint-d)}
+.cream .chrome,.cream .foot{color:var(--hint-l)}
+.chrome{border-bottom:1px solid var(--bd-d);padding-bottom:var(--gap-sm);margin-bottom:var(--gap-md)}
+.foot{border-top:1px solid var(--bd-d);padding-top:var(--gap-sm);margin-top:var(--gap-md)}
+.cream .chrome{border-bottom-color:var(--bd-l)} .cream .foot{border-top-color:var(--bd-l)}
+.body-region{min-height:0;display:flex;flex-direction:column}
+
+/* === TYPE === */
+.display{font-family:var(--serif);font-weight:700;font-size:106px;line-height:.98;letter-spacing:-.02em;margin:0;color:var(--warm)}
+.h1{font-family:var(--serif);font-weight:600;font-size:82px;line-height:1.08;letter-spacing:-.01em;margin:0}
+.h2{font-family:var(--serif);font-weight:600;font-size:56px;line-height:1.14;margin:0 0 var(--gap-md);letter-spacing:-.008em}
+.lead{font-family:var(--sans);font-size:27px;line-height:1.55;font-weight:400;margin:0 0 var(--gap-md);color:var(--warm)}
+.cream .lead{color:var(--ink)}
+.body{font-family:var(--sans);font-size:20px;line-height:1.62;margin:0;color:var(--muted-d)}
+.cream .body{color:var(--muted-l)}
+.body.tight{font-size:19px;line-height:1.55}
+/* SIGNAL MOMENT: em inside a serif headline = italic gold */
+.display em,.h1 em,.h2 em{font-style:italic;color:var(--gold);font-family:var(--serif)}
+/* em inside sans body/lead = italic SERIF gold (font-family switch is the emphasis) */
+.lead em,.body em,li em,.note-strip em,td em{font-family:var(--serif);font-style:italic;color:var(--gold);font-weight:400}
+.kicker{font-family:var(--mono);font-size:14px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:var(--gap-sm)}
+.rule-short{width:36px;height:1px;background:var(--gold);margin:var(--gap-md) 0}
+
+/* === COVER === */
+.cover-slide{grid-template-rows:1fr;padding:96px 144px}
+.cover{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%}
+.cover-meta{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-d);
+  border-bottom:1px solid var(--bd-d);padding-bottom:20px}
+.cover-lead{font-size:29px;color:var(--muted-d);max-width:1240px}
+.cover-foot{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--hint-d);
+  border-top:1px solid var(--bd-d);padding-top:20px}
+
+/* === STATEMENT / CHAPTER === */
+.statement-slide,.chapter-slide{grid-template-rows:1fr;padding:110px 144px}
+.statement,.chapter{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%}
+.statement .h1{max-width:1560px;font-size:62px}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px 72px;margin-top:var(--gap-md)}
+.sum-k{font-family:var(--mono);font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:9px}
+.ch-n{font-family:var(--mono);font-size:19px;letter-spacing:.24em;color:var(--gold)}
+
+/* === LISTS: em-dash gold markers === */
+ul.dash{list-style:none;padding:0;margin:0}
+ul.dash li{position:relative;padding-left:34px;margin-bottom:13px;font-family:var(--sans);font-size:21px;line-height:1.5;color:var(--muted-d)}
+.cream ul.dash li{color:var(--muted-l)}
+ul.dash li::before{content:"—";position:absolute;left:0;font-family:var(--mono);color:var(--gold)}
+ul.dash.small li{font-size:19px;margin-bottom:10px;line-height:1.45}
+
+/* === DATA SETS (slide 2) === */
+.set-list{display:flex;flex-direction:column;gap:22px;flex:1;justify-content:center}
+.set{display:grid;grid-template-columns:88px 1fr;gap:26px;border-top:1px solid var(--bd-l);padding-top:20px}
+.set-n{font-family:var(--serif);font-size:52px;font-weight:600;color:var(--gold);line-height:1}
+.set-t{font-family:var(--serif);font-size:34px;font-weight:600;margin-bottom:4px}
+.set-d{font-family:var(--mono);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--hint-l);margin-bottom:9px}
+
+/* === NOTE STRIP === */
+.note-strip{border-top:1px solid var(--bd-d);margin-top:var(--gap-md);padding-top:var(--gap-sm);
+  font-family:var(--sans);font-size:20px;line-height:1.55;color:var(--muted-d)}
+.note-strip.light{border-top-color:var(--bd-l);color:var(--muted-l)}
+
+/* === FIGURES === */
+.fig-wide{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px 0}
+.fig-wide img{max-height:100%;max-width:100%;object-fit:contain}
+.two-fig{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:40px;min-height:0}
+.two-fig.uneven{grid-template-columns:0.78fr 1.22fr}
+.two-fig figure{margin:0;display:flex;flex-direction:column;min-height:0;justify-content:center}
+.two-fig img{flex:1;min-height:0;object-fit:contain;object-position:center}
+.two-fig figcaption{font-family:var(--sans);font-size:17px;line-height:1.45;color:var(--muted-d);margin-top:12px}
+.cream .two-fig figcaption{color:var(--muted-l)}
+.split{flex:1;display:grid;grid-template-columns:1.02fr .98fr;gap:52px;min-height:0;align-items:start}
+.sp-l{display:flex;align-items:flex-start;justify-content:center;min-height:0;height:100%}
+.sp-l img{max-width:100%;max-height:100%;object-fit:contain}
+.sp-r{min-height:0}
+
+/* === STATS === */
+.stat-row{display:grid;grid-template-columns:repeat(3,150px) 1fr;gap:0;border-top:1px solid var(--bd-d);margin-top:var(--gap-md);padding-top:var(--gap-sm)}
+.stat{padding-right:26px}
+.stat-v{font-family:var(--serif);font-size:56px;font-weight:600;color:var(--gold);letter-spacing:-.02em;line-height:1}
+.stat-l{font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--hint-d);margin-top:7px}
+.stat.wide{border-left:1px solid var(--bd-d);padding-left:30px}
+.stat-note{font-family:var(--sans);font-size:19px;line-height:1.5;color:var(--muted-d)}
+
+/* === RESULT BAND === */
+.result-band{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--bd-d);margin-top:var(--gap-md);padding-top:var(--gap-sm)}
+.rb{display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--bd-d);padding-left:22px}
+.rb:first-child{border-left:none;padding-left:0}
+.rb-l{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--hint-d)}
+.rb-v{font-family:var(--serif);font-size:40px;font-weight:600;color:var(--gold);letter-spacing:-.02em;line-height:1}
+.verdict{font-family:var(--serif);font-size:38px;font-weight:600;margin-top:20px;color:var(--warm)}
+
+/* === COLUMNS / ITEMS === */
+.cols3{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0}
+.col{padding-right:52px}
+.col+.col{border-left:1px solid var(--bd-d);padding-left:52px;padding-right:0}
+.col-h{font-family:var(--mono);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:20px}
+.col-h.alt{color:var(--muted-d)} .col-h.mt{margin-top:26px}
+.item{margin-bottom:22px}
+.item-t{font-family:var(--serif);font-size:27px;font-weight:600;margin-bottom:6px}
+
+/* === PATHS (slide 6) === */
+.paths{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0}
+.path{padding-right:52px}
+.path+.path{border-left:1px solid var(--bd-l);padding-left:52px;padding-right:0}
+.path-h{font-family:var(--mono);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:22px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0 0 22px}
+ol.steps li{counter-increment:s;position:relative;padding-left:44px;margin-bottom:15px;font-size:21px;line-height:1.45;color:var(--muted-l)}
+ol.steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:0;font-family:var(--mono);font-size:15px;color:var(--gold)}
+.path-f{font-family:var(--serif);font-size:23px;font-weight:600;color:var(--ink);border-top:1px solid var(--bd-l);padding-top:14px}
+.path-f.muted{color:var(--muted-l);font-weight:400;font-style:italic}
+
+/* === COMPARISON ROWS === */
+.cmp{border-top:1px solid var(--bd-d);margin:20px 0}
+.cream .cmp{border-top-color:var(--bd-l)}
+.cmp-r{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--bd-d)}
+.cream .cmp-r{border-bottom-color:var(--bd-l)}
+.cmp-r span{font-family:var(--sans);font-size:20px;color:var(--muted-d)}
+.cream .cmp-r span{color:var(--muted-l)}
+.cmp-r b{font-family:var(--serif);font-size:34px;font-weight:600;color:var(--warm);letter-spacing:-.02em}
+.cream .cmp-r b{color:var(--ink)}
+.cmp-r.hot b{color:var(--gold)}
+.mini-h{font-family:var(--mono);font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:22px 0 12px}
+.mini-h.mt{margin-top:26px}
+
+/* === TOOLS === */
+.tool-list{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0}
+.tool{display:grid;grid-template-columns:250px 1fr 1fr;gap:34px;border-top:1px solid var(--bd-d);padding:19px 0;align-items:baseline}
+.tool-n{font-family:var(--serif);font-size:28px;font-weight:600;color:var(--gold)}
+.tool-d{font-family:var(--sans);font-size:20px;line-height:1.5;color:var(--warm)}
+.tool-c{font-family:var(--sans);font-size:18px;line-height:1.5;color:var(--hint-d);font-style:italic}
+
+/* === NUMBERS TABLE === */
+table.numbers{width:100%;border-collapse:collapse;flex:1}
+table.numbers th{font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--hint-l);text-align:left;padding:0 0 11px;border-bottom:1px solid var(--bd-l);font-weight:500}
+table.numbers td{font-family:var(--sans);font-size:18.5px;padding:8px 0;border-bottom:1px solid rgba(202,196,180,.5);color:var(--ink)}
+table.numbers td.num{font-family:var(--mono);font-size:17px;color:var(--muted-l);white-space:nowrap;width:330px}
+table.numbers td.src{font-family:var(--sans);font-size:17px;color:var(--hint-l);width:400px}
+table.numbers th.num{width:330px} table.numbers th.src{width:400px}
+tr.hot td.num{color:var(--gold);font-weight:500}
+
+/* === ENTRANCE ANIMATION === */
+.slide.active .anim{animation:rise .78s cubic-bezier(.2,.72,.28,1) backwards}
+.slide.active .anim:nth-child(1){animation-delay:.05s}
+.slide.active .anim:nth-child(2){animation-delay:.13s}
+.slide.active .anim:nth-child(3){animation-delay:.21s}
+.slide.active .anim:nth-child(4){animation-delay:.29s}
+.slide.active .anim:nth-child(5){animation-delay:.37s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+/* === DECK CHROME OUTSIDE THE STAGE === */
+.progress{position:fixed;left:0;bottom:0;height:2px;background:var(--gold);z-index:1200;transition:width .35s cubic-bezier(.2,.7,.3,1)}
+.hint{position:fixed;right:18px;bottom:14px;z-index:1200;font-family:var(--mono);font-size:11px;
+  letter-spacing:.16em;text-transform:uppercase;color:#5d6a86;opacity:.75}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:42vh;overflow:auto;z-index:1300;
+  background:#0d1526;border-top:1px solid var(--gold);
+  padding:22px 30px;font-family:var(--sans);font-size:15px;line-height:1.62;color:#cfd6e2;
+  transform:translateY(101%);transition:transform .32s cubic-bezier(.2,.7,.3,1)}
+#notes.on{transform:none}
+#notes h4{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);margin:0 0 10px}
+#notes pre{white-space:pre-wrap;font-family:var(--sans);margin:0}
+@media print{.progress,.hint,#notes{display:none!important}}
+
+/* === NEW LAYOUTS === */
+.data-split{flex:1;display:grid;grid-template-columns:1.18fr .82fr;gap:46px;min-height:0}
+.data-fig{display:flex;align-items:center;justify-content:center;min-height:0}
+.data-fig img{max-height:100%;max-width:100%;object-fit:contain}
+.data-side{display:flex;flex-direction:column;justify-content:center;gap:18px;min-height:0}
+.ds{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start;
+    border-top:1px solid var(--bd-l);padding-top:15px;font-size:19px;line-height:1.5}
+.ds-n{font-family:var(--serif);font-size:32px;font-weight:600;color:var(--gold);line-height:.95}
+.ds b{font-family:var(--serif);font-size:23px;font-weight:600}
+.ds-x{color:var(--muted-l);font-size:18px;line-height:1.5}
+.ds-note{border-top:1px solid var(--bd-l);padding-top:15px;font-size:18px;line-height:1.5;color:var(--muted-l)}
+
+.claims{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0}
+.claim{padding-right:48px;display:flex;flex-direction:column;justify-content:center}
+.cluster-split{grid-template-columns:.66fr 1.34fr;gap:48px}
+.cluster-split .sp-l img{max-height:100%;width:auto}
+.cluster-split .sp-r{display:flex;flex-direction:column;justify-content:center}
+.cluster-split ol.steps li{font-size:19px;margin-bottom:11px}
+.model-row{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:0;min-height:0;align-items:start}
+.mcell{padding:0 44px 0 0;border-top:1px solid var(--bd-d);padding-top:22px}
+.mcell+.mcell{border-left:1px solid var(--bd-d);padding-left:44px}
+.cream .mcell{border-top-color:var(--bd-l)} .cream .mcell+.mcell{border-left-color:var(--bd-l)}
+.mcell-n{font-family:var(--serif);font-size:29px;font-weight:600;color:var(--gold);line-height:1.2;margin-bottom:6px}
+.mcell-r{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--hint-d);margin-bottom:16px}
+.cream .mcell-r{color:var(--hint-l)}
+.mcell .body{font-size:19px;line-height:1.55}
+.claim+.claim{border-left:1px solid var(--bd-d);padding-left:48px;padding-right:0}
+.claim-h{font-family:var(--mono);font-size:14px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:18px}
+.claim.yes .claim-h{color:var(--gold)}
+.claim.no .claim-h{color:var(--muted-d)}
+.claim.no ul.dash li::before{content:"—";color:var(--hint-d)}
+
+.result-band.light{border-top-color:var(--bd-l)}
+.result-band.light .rb{border-left-color:var(--bd-l)}
+.result-band.light .rb-l{color:var(--hint-l)}
+table.numbers.dark th{color:var(--hint-d);border-bottom-color:var(--bd-d)}
+table.numbers.dark td{color:var(--warm);border-bottom-color:rgba(46,61,92,.7)}
+table.numbers.dark td.num{color:var(--muted-d)} table.numbers.dark td.src{color:var(--hint-d)}
+table.numbers.dark tr.hot td.num{color:var(--gold)}
+.cream .paths .path+.path{border-left-color:var(--bd-l)}
+.slide:not(.cream) ol.steps li{color:var(--muted-d)}
+.slide:not(.cream) .path+.path{border-left-color:var(--bd-d)}
+.slide:not(.cream) .path-f{color:var(--warm);border-top-color:var(--bd-d)}
+.slide:not(.cream) .path-f.muted{color:var(--muted-d)}
+
+
+/* === LEARNING TO SCREEN: additions on top of the Signal system === */
+.mono{font-family:var(--mono);font-size:19px;color:var(--gold)}
+/* light frame so AI figures (light backgrounds) sit cleanly on navy slides */
+.frame{background:var(--cream);border-radius:6px;padding:14px}
+.fig-wide.frame{flex:1;margin:0}
+.sp-l.frame{height:auto;align-self:center}
+.sp-l img{width:100%;height:auto}
+/* big numbers in the set list (slide 2) */
+.big-sets .set{grid-template-columns:240px 1fr;border-top-color:var(--bd-d)}
+.big-sets .set-n{font-size:72px}
+.big-sets .set-t{color:var(--warm)}
+.big-sets .set-d{color:var(--hint-d);font-size:16px}
+/* data-split side panel on cream slides keeps the original colours; enlarge the figure share */
+.data-split{grid-template-columns:1.25fr .75fr}
+/* charts */
+.chart-dark{align-items:flex-start;padding-top:18px}
+.chart-dark svg,.curve-split svg{max-width:100%;height:auto}
+.curve-split{grid-template-columns:1.15fr .85fr;align-items:center}
+.curve-split .sp-l{align-items:center}
+/* stats on a cream slide */
+.stat-row.light{border-top-color:var(--bd-l);grid-template-columns:repeat(3,190px) 1fr}
+.stat-row.light .stat-l{color:var(--hint-l)}
+.stat-row.light .stat.wide{border-left-color:var(--bd-l)}
+.stat-row.light .stat-note{color:var(--muted-l)}
+.stat-row.light .stat-v{color:#9A7A3E}
+/* claims and tools on cream */
+.cream .claims{margin-top:var(--gap-md)}
+.cream .claim+.claim{border-left-color:var(--bd-l)}
+.cream .claim.no .claim-h{color:var(--muted-l)}
+.cream .claim.yes .claim-h{color:#9A7A3E}
+.cream .tool{border-top-color:var(--bd-l)}
+.cream .tool-n{color:#9A7A3E}
+.cream .tool-d{color:var(--ink)}
+.cream .tool-c{color:var(--muted-l)}
+.cream .kicker{color:#9A7A3E}
+.cream .h2 em,.cream .h1 em{color:#9A7A3E}
+.cream .lead em,.cream .body em,.cream li em,.cream .ds-note em{color:#9A7A3E}
+.cream .cmp-r.hot b{color:#9A7A3E}
+.cream .col-h{color:#9A7A3E}
+.cream ul.dash li::before{color:#9A7A3E}
+.cream .ds-n{color:#9A7A3E}
+.cream table.numbers tr.hot td.num{color:#9A7A3E}
+.result-band .rb-v{white-space:nowrap}
+.statement .result-band{margin-top:40px}
+.tool-list .tool{grid-template-columns:300px 1fr .8fr}
+.split.wide-fig{grid-template-columns:1.32fr .68fr;align-items:center}
+.split.wide-fig .sp-r{display:flex;flex-direction:column;justify-content:center}
+.cream .claims{align-items:start;margin-top:48px}
+.claims .claim{justify-content:flex-start}
+.claims ul.dash li{font-size:25px;margin-bottom:16px}
+.claims .claim-h{font-size:16px}
+.stat-row.light .stat-v{font-size:72px}
+.stat-row.light .stat-note{font-size:22px}
+</style></head>
+<body>
+<div class="deck-viewport"><div class="deck-stage" id="stage">
+<section class="slide cover-slide" data-n="1"><div class="body-region anim">
+<div class="cover">
+  <div class="cover-meta"><span>CSCE 642 &middot; Deep Reinforcement Learning</span><span>Final project &middot; December 2026</span></div>
+  <h1 class="display">Learning to <em>Screen</em></h1>
+  <div class="rule-short"></div>
+  <p class="lead cover-lead">Reinforcement learning for budgeted genetic perturbation screens.<br>
+  With 352 assays, a bandit schedule finds <em>2.16&times;</em> the hits of random testing. Can RL do better?</p>
+  <div class="cover-foot"><span>Dhanush Dhana Shekar &nbsp;/&nbsp; Shruthi Venkataraman</span><span>Texas A&amp;M University</span></div>
+</div></div></section>
+<section class="slide " data-n="2"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>02 / 13</span></div><div class="body-region anim">
+<div class="kicker">The setting</div>
+<h2 class="h2">A lab can test only a small part of the <em>library</em></h2>
+<div class="set-list big-sets">
+  <div class="set"><span class="set-n">3,000</span><div><div class="set-t">genes in each campaign pool</div>
+    <div class="set-d">drawn from the Schmidt et al. CRISPR screens &middot; IL-2 and IFN-&gamma; in primary T cells</div></div></div>
+  <div class="set"><span class="set-n">352</span><div><div class="set-t">assays per campaign</div>
+    <div class="set-d">one random batch of 32, then 10 batches of 32 chosen by the policy</div></div></div>
+  <div class="set"><span class="set-n">~150</span><div><div class="set-t">hits per pool</div>
+    <div class="set-d">the top 5% of the pool by absolute effect (MAGeCK log-fold change)</div></div></div>
+</div>
+<div class="note-strip">We replay real screens offline. Every round, the controller picks the next 32 genes from what has been measured so far; the outcomes arrive only after the whole batch is chosen.</div>
+</div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide cream" data-n="3"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>03 / 13</span></div><div class="body-region anim">
+<div class="kicker">Formulation</div>
+<h2 class="h2">Each campaign is a partially observed <em>MDP</em></h2>
+<div class="data-split">
+  <div class="data-fig"><img src="assets/fig1.png" alt="Problem formulation: campaign, POMDP, the 8 rules and the information boundary"></div>
+  <div class="data-side">
+    <div class="ds"><span class="ds-n">S</span><div><b>Hidden state</b><br><span class="ds-x">Every outcome in the pool, including untested genes.</span></div></div>
+    <div class="ds"><span class="ds-n">O</span><div><b>32 observed numbers</b><br><span class="ds-x">Clock, proxy hits, model fit, and a summary of each rule&rsquo;s proposal. Measured genes only.</span></div></div>
+    <div class="ds"><span class="ds-n">A</span><div><b>1 of 8 batch rules</b><br><span class="ds-x">Random; UCB |&mu;| + &beta;&sigma;, &beta; &isin; {0, .5, 1, 2, 4}; k-means; local16.</span></div></div>
+    <div class="ds"><span class="ds-n">R</span><div><b>New hits &divide; 150</b><br><span class="ds-x">&gamma; = 1, so the return is the recall of the 320 chosen assays.</span></div></div>
+    <div class="ds-note"><em>Information boundary.</em> The true hit cutoff depends on unmeasured genes, so it feeds only the reward. A non-interference test enforces this.</div>
+  </div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide " data-n="4"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>04 / 13</span></div><div class="body-region anim">
+<div class="kicker">Simulator and predictor</div>
+<h2 class="h2">The predictor learns only from <em>measured</em> genes</h2>
+<div class="split wide-fig">
+  <div class="sp-l frame"><img src="assets/fig2.png" alt="Predictor: embeddings, bootstrap ridge ensemble, kNN residual correction"></div>
+  <div class="sp-r">
+    <div class="col-h">Two parts</div>
+    <div class="item"><div class="item-t">Bootstrap ridge ensemble</div>
+      <p class="body">5 kernel-ridge members, &lambda; = 3,000, on STRING network and GenePT text embeddings: a mean &mu; and a spread &sigma; for every untested gene.</p></div>
+    <div class="item"><div class="item-t">Hybrid correction</div>
+      <p class="body"><span class="mono">&delta; = &Sigma; w&middot;r &divide; (&Sigma; w + 2)</span> over the 16 most similar measured genes, with <em>honest</em> cross-fitted residuals r. The +2 shrinks &delta; when neighbours are few.</p></div>
+    <div class="cmp">
+      <div class="cmp-r hot"><span>Hybrid &minus; ridge, IL-2 test, same schedule</span><b>+2.21</b></div>
+      <div class="cmp-r"><span>95% CI</span><b>[1.15, 3.24]</b></div>
+      <div class="cmp-r"><span>Held-out tau screen</span><b>+0.77</b></div>
+    </div>
+  </div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide cream" data-n="5"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>05 / 13</span></div><div class="body-region anim">
+<div class="kicker">Experimental protocol</div>
+<h2 class="h2">Every choice on validation, every claim <em>paired</em></h2>
+<div class="split wide-fig">
+  <div class="sp-l"><img src="assets/fig3.png" alt="Protocol: gene split, paired evaluation, crossed bootstrap and margin"></div>
+  <div class="sp-r">
+    <ul class="dash">
+      <li>Genes split once: 6,900 train &middot; 3,833 validation &middot; 4,600 test.</li>
+      <li>Every hyperparameter and baseline chosen on <em>100 validation campaigns</em>, never on test.</li>
+      <li>All methods run on the same 500 IL-2 test pools, with shared random draws per pool and round.</li>
+      <li>95% CI from a <em>crossed bootstrap</em>: pools resampled jointly, training seeds per method; 4,000 draws.</li>
+      <li>Fixed before the pilots: +1 hit is useful, &plusmn;2 hits is practical equivalence.</li>
+      <li>Four frozen stages, TC1&ndash;TC4, each with one primary contrast.</li>
+    </ul>
+  </div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide statement-slide" data-n="6"><div class="body-region anim">
+<div class="statement">
+  <div class="kicker">The strongest fixed baseline</div>
+  <h1 class="h1">Two random rounds, then <em>UCB</em>.</h1>
+  <p class="lead" style="margin-top:22px">Explore, then exploit with an uncertainty bonus: a schedule from the bandit lectures, chosen from 18 on validation.</p>
+  <div class="result-band">
+    <div class="rb"><span class="rb-l">Schedule</span><span class="rb-v">38.3</span><span class="rb-l">hits / campaign</span></div>
+    <div class="rb"><span class="rb-l">Random</span><span class="rb-v">17.7</span><span class="rb-l">hits / campaign</span></div>
+    <div class="rb"><span class="rb-l">Yield</span><span class="rb-v">2.16&times;</span><span class="rb-l">same 352 assays</span></div>
+    <div class="rb"><span class="rb-l">Difference</span><span class="rb-v">+20.6</span><span class="rb-l">[19.8, 21.4]</span></div>
+    <div class="rb"><span class="rb-l">Cost per hit</span><span class="rb-v">&minus;54%</span><span class="rb-l">assay-only model</span></div>
+  </div>
+  <p class="verdict">Every learned controller has to beat <em>this</em>.</p>
+</div></div></section>
+<section class="slide cream" data-n="7"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>07 / 13</span></div><div class="body-region anim">
+<div class="kicker">Adapting the course methods</div>
+<h2 class="h2">Six RL families, one problem, one <em>baseline</em></h2>
+<div class="tool-list">
+  <div class="tool"><span class="tool-n">Double DQN</span><span class="tool-d">Q over the 8 rules; double target, replay 50k, target sync every 1,000 steps.</span><span class="tool-c">Full state, clock-only and &gamma; = 0 variants isolate where a gain comes from.</span></div>
+  <div class="tool"><span class="tool-n">REINFORCE &middot; A2C</span><span class="tool-d">Categorical actor and critic; one-step TD advantage, entropy 0.01, 16 campaigns per update.</span><span class="tool-c">A2C selected in a 16-run validation pilot.</span></div>
+  <div class="tool"><span class="tool-n">Behaviour cloning</span><span class="tool-d">The actor starts as an exact clone of the schedule, then RL fine-tunes it.</span><span class="tool-c">Imitation as a warm start, not as the goal.</span></div>
+  <div class="tool"><span class="tool-n">GRU &middot; set encoder</span><span class="tool-d">Memory over the campaign; a permutation-invariant view of measured genes and proposals.</span><span class="tool-c">Is the 32-number summary losing information?</span></div>
+  <div class="tool"><span class="tool-n">GAE(&lambda;) &middot; PPO</span><span class="tool-d">&lambda;-returns for the advantage; clipped surrogate with 4 epochs per batch.</span><span class="tool-c">Eligibility traces and trust regions.</span></div>
+  <div class="tool"><span class="tool-n">CMA-ES</span><span class="tool-d">Derivative-free search over 80 scores: one rule per round for 10 rounds.</span><span class="tool-c">Optimises the schedule directly.</span></div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide " data-n="8"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>08 / 13</span></div><div class="body-region anim">
+<div class="kicker">The key adaptation &middot; TC2</div>
+<h2 class="h2">Clone the schedule, then let RL <em>fine-tune</em> it</h2>
+<div class="split wide-fig">
+  <div class="sp-l frame"><img src="assets/fig4.png" alt="TC2 pipeline: behaviour cloning, A2C fine-tuning and three ablations"></div>
+  <div class="sp-r">
+    <p class="body">The clone&rsquo;s first layer reads only the clock, so its greedy action <em>equals the schedule</em> in all 10 rounds. The other 30 inputs start at zero but stay trainable.</p>
+    <div class="cmp">
+      <div class="cmp-r hot"><span>A2C &minus; schedule (primary)</span><b>+0.37</b></div>
+      <div class="cmp-r"><span>clone start &minus; scratch start</span><b>+1.45</b></div>
+      <div class="cmp-r"><span>full state &minus; clock only</span><b>+1.24</b></div>
+      <div class="cmp-r"><span>&gamma; = 1 &minus; &gamma; = 0</span><b>+1.24</b></div>
+    </div>
+    <p class="body">Without the full state or the delayed return, A2C turns greedy, drops the random rounds and loses <em>about 0.9 hits</em>.</p>
+  </div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide " data-n="9"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>09 / 13</span></div><div class="body-region anim">
+<div class="kicker">Main result &middot; 500 paired IL-2 test campaigns</div>
+<h2 class="h2">On final hits, RL <em>ties</em> the schedule</h2>
+<div class="fig-wide chart-dark"><svg viewBox="0 0 1630 620" width="1630" height="620" role="img" aria-label="Forest plot: every learned controller minus the schedule, 95% CI, all inside the plus or minus 2-hit band"><rect x="618" y="10" width="624" height="500" fill="#C8A870" fill-opacity="0.08"/><line x1="618" y1="10" x2="618" y2="510" stroke="#C8A870" stroke-width="1.5" stroke-dasharray="6 7"/><line x1="1242" y1="10" x2="1242" y2="510" stroke="#C8A870" stroke-width="1.5" stroke-dasharray="6 7"/><line x1="930" y1="10" x2="930" y2="510" stroke="#E2DCD0" stroke-width="1.5"/><text x="0" y="58" font-family="DM Sans" font-size="28" font-weight="400" fill="#E2DCD0">DQN, full state</text><text x="420" y="58" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" fill="#6E7A90">TC1</text><line x1="762" y1="50" x2="1211" y2="50" stroke="#AAB4C4" stroke-width="4" stroke-linecap="round"/><circle cx="991" cy="50" r="9" fill="#AAB4C4"/><text x="1344" y="58" font−family="IBM Plex Mono" font−size="22" fill="#AAB4C4">+0.39 [−1.08, +1.80]</text><text x="0" y="128" font-family="DM Sans" font-size="28" font-weight="600" fill="#C8A870">A2C from clone (primary)</text><text x="420" y="128" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" fill="#6E7A90">TC2</text><line x1="868" y1="120" x2="1103" y2="120" stroke="#C8A870" stroke-width="6" stroke-linecap="round"/><circle cx="988" cy="120" r="12" fill="#C8A870"/><text x="1344" y="128" font−family="IBM Plex Mono" font−size="22" fill="#C8A870">+0.37 [−0.40, +1.11]</text><text x="0" y="198" font-family="DM Sans" font-size="28" font-weight="400" fill="#E2DCD0">A2C, summary MLP</text><text x="420" y="198" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" fill="#6E7A90">TC3</text><line x1="897" y1="190" x2="1123" y2="190" stroke="#AAB4C4" stroke-width="4" stroke-linecap="round"/><circle cx="1010" cy="190" r="9" fill="#AAB4C4"/><text x="1344" y="198" font−family="IBM Plex Mono" font−size="22" fill="#AAB4C4">+0.51 [−0.21, +1.24]</text><text x="0" y="268" font-family="DM Sans" font-size="28" font-weight="400" fill="#E2DCD0">A2C, new seeds</text><text x="420" y="268" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" fill="#6E7A90">TC4</text><line x1="896" y1="260" x2="1130" y2="260" stroke="#AAB4C4" stroke-width="4" stroke-linecap="round"/><circle cx="1013" cy="260" r="9" fill="#AAB4C4"/><text x="1344" y="268" font−family="IBM Plex Mono" font−size="22" fill="#AAB4C4">+0.53 [−0.22, +1.28]</text><text x="0" y="338" font-family="DM Sans" font-size="28" font-weight="400" fill="#E2DCD0">A2C + GAE(λ = 0.8)</text><text x="420" y="338" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" fill="#6E7A90">TC4</text><line x1="866" y1="330" x2="1033" y2="330" stroke="#AAB4C4" stroke-width="4" stroke-linecap="round"/><circle cx="952" cy="330" r="9" fill="#AAB4C4"/><text x="1344" y="338" font−family="IBM Plex Mono" font−size="22" fill="#AAB4C4">+0.14 [−0.41, +0.66]</text><text x="0" y="408" font-family="DM Sans" font-size="28" font-weight="400" fill="#E2DCD0">PPO (ε = 0.1)</text><text x="420" y="408" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" fill="#6E7A90">TC4</text><line x1="825" y1="400" x2="1011" y2="400" stroke="#AAB4C4" stroke-width="4" stroke-linecap="round"/><circle cx="919" cy="400" r="9" fill="#AAB4C4"/><text x="1344" y="408" font−family="IBM Plex Mono" font−size="22" fill="#AAB4C4">−0.07 [−0.67, +0.52]</text><text x="0" y="478" font-family="DM Sans" font-size="28" font-weight="400" fill="#E2DCD0">CMA-ES schedule</text><text x="420" y="478" font-family="IBM Plex Mono" font-size="20" letter-spacing="2" fill="#6E7A90">TC4</text><line x1="751" y1="470" x2="1042" y2="470" stroke="#AAB4C4" stroke-width="4" stroke-linecap="round"/><circle cx="900" cy="470" r="9" fill="#AAB4C4"/><text x="1344" y="478" font−family="IBM Plex Mono" font−size="22" fill="#AAB4C4">−0.19 [−1.15, +0.72]</text><text x="618" y="550" text−anchor="middle" font−family="IBM Plex Mono" font−size="22" fill="#8A96A8">−2</text><text x="774" y="550" text−anchor="middle" font−family="IBM Plex Mono" font−size="22" fill="#8A96A8">−1</text><text x="930" y="550" text−anchor="middle" font−family="IBM Plex Mono" font−size="22" fill="#8A96A8">0</text><text x="1086" y="550" text−anchor="middle" font−family="IBM Plex Mono" font−size="22" fill="#8A96A8">+1</text><text x="1242" y="550" text−anchor="middle" font−family="IBM Plex Mono" font−size="22" fill="#8A96A8">+2</text><text x="930" y="590" text-anchor="middle" font-family="DM Sans" font-size="22" fill="#8A96A8">hits per campaign vs the schedule (95% CI) · shaded: ±2-hit equivalence margin</text></svg></div>
+</div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide cream" data-n="10"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>10 / 13</span></div><div class="body-region anim">
+<div class="kicker">Secondary result</div>
+<h2 class="h2">But A2C finds its hits <em>earlier</em></h2>
+<div class="split curve-split">
+  <div class="sp-l"><svg viewBox="0 0 1080 620" width="1080" height="620" role="img" aria-label="Mean hits found against assays used on 500 IL-2 test campaigns"><line x1="80" y1="540" x2="1060" y2="540" stroke="#CAC4B4" stroke-width="1"/><text x="64" y="547" text-anchor="end" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">0</text><line x1="80" y1="410" x2="1060" y2="410" stroke="#CAC4B4" stroke-width="1"/><text x="64" y="417" text-anchor="end" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">10</text><line x1="80" y1="280" x2="1060" y2="280" stroke="#CAC4B4" stroke-width="1"/><text x="64" y="287" text-anchor="end" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">20</text><line x1="80" y1="150" x2="1060" y2="150" stroke="#CAC4B4" stroke-width="1"/><text x="64" y="157" text-anchor="end" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">30</text><line x1="80" y1="20" x2="1060" y2="20" stroke="#CAC4B4" stroke-width="1"/><text x="64" y="27" text-anchor="end" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">40</text><text x="80" y="574" text-anchor="middle" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">32</text><text x="276" y="574" text-anchor="middle" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">96</text><text x="472" y="574" text-anchor="middle" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">160</text><text x="668" y="574" text-anchor="middle" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">224</text><text x="864" y="574" text-anchor="middle" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">288</text><text x="1060" y="574" text-anchor="middle" font-family="IBM Plex Mono" font-size="20" fill="#5A6270">352</text><text x="570" y="614" text-anchor="middle" font-family="DM Sans" font-size="22" fill="#5A6270">assays used (initial random batch of 32 included)</text><line x1="276" y1="20" x2="276" y2="540" stroke="#1A2030" stroke-width="1.5" stroke-dasharray="5 7"/><polyline points="80,520 178,500 276,478 374,456 472,435 570,414 668,394 766,371 864,351 962,330 1060,309" fill="none" stroke="#9AA0A8" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 8"/><polyline points="80,520 178,500 276,478 374,406 472,348 570,291 668,235 766,184 864,134 962,87 1060,42" fill="none" stroke="#2F5D8A" stroke-width="5" stroke-linejoin="round"/><polyline points="80,520 178,486 276,434 374,378 472,324 570,271 668,221 766,171 864,124 962,80 1060,37" fill="none" stroke="#B8862F" stroke-width="6" stroke-linejoin="round"/><circle cx="276" cy="434" r="9" fill="#B8862F"/><circle cx="276" cy="478" r="9" fill="#2F5D8A"/><line x1="698" y1="430" x2="748" y2="430" stroke="#B8862F" stroke-width="6"/><text x="762" y="438" font-family="DM Sans" font-size="24" font-weight="600" fill="#B8862F">A2C from clone · 38.7 hits</text><line x1="698" y1="466" x2="748" y2="466" stroke="#2F5D8A" stroke-width="6"/><text x="762" y="474" font-family="DM Sans" font-size="24" font-weight="600" fill="#2F5D8A">Schedule · 38.3</text><line x1="698" y1="502" x2="748" y2="502" stroke="#9AA0A8" stroke-width="6" stroke-dasharray="8 8"/><text x="762" y="510" font-family="DM Sans" font-size="24" font-weight="600" fill="#9AA0A8">Random · 17.7</text><text x="288" y="526" font-family="IBM Plex Mono" font-size="20" fill="#1A2030">96 assays</text></svg></div>
+  <div class="sp-r">
+    <div class="cmp">
+      <div class="cmp-r hot"><span>Hits after 96 assays: A2C vs schedule</span><b>8.1 vs 4.8</b></div>
+      <div class="cmp-r"><span>Difference at 96 assays</span><b>+3.36</b></div>
+      <div class="cmp-r"><span>Area under the discovery curve</span><b>+0.0090</b></div>
+      <div class="cmp-r"><span>95% CI</span><b>[0.0060, 0.0120]</b></div>
+    </div>
+    <p class="body">A2C switches to UCB earlier: in round 1 it keeps the random batch in 58% of campaigns and in round 2 only 19%. Same final count, <em>earlier candidates</em>, not fewer assays.</p>
+  </div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide " data-n="11"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>11 / 13</span></div><div class="body-region anim">
+<div class="kicker">Does more information help? &middot; TC3</div>
+<h2 class="h2">Memory and gene-level input did <em>not</em> help</h2>
+<div class="fig-wide frame"><img src="assets/fig9.png" alt="TC3 actor architectures: summary MLP, GRU over summary, GRU plus set encoder"></div>
+<div class="result-band">
+  <div class="rb"><span class="rb-l">History &middot; C2 &minus; C1</span><span class="rb-v">&minus;0.70</span><span class="rb-l">[&minus;1.36, &minus;0.04]</span></div>
+  <div class="rb"><span class="rb-l">Gene input &middot; C3 &minus; C2</span><span class="rb-v">&minus;0.69</span><span class="rb-l">[&minus;1.58, 0.18]</span></div>
+  <div class="rb"><span class="rb-l">C1 &minus; schedule</span><span class="rb-v">+0.51</span><span class="rb-l">[&minus;0.21, 1.24]</span></div>
+  <div class="rb"><span class="rb-l">C3 seeds</span><span class="rb-v">3 / 3</span><span class="rb-l">collapsed to greedy</span></div>
+  <div class="rb"><span class="rb-l">Actor size</span><span class="rb-v">6.8k&rarr;61k</span><span class="rb-l">parameters</span></div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide cream" data-n="12"><div class="chrome"><span>Learning to Screen &middot; RL for budgeted genetic screens</span><span>12 / 13</span></div><div class="body-region anim">
+<div class="kicker">Why RL ties</div>
+<h2 class="h2">Most of the value depends on what the policy cannot <em>see</em></h2>
+<div class="stat-row light">
+  <div class="stat"><div class="stat-v">+0.52</div><div class="stat-l">observable</div></div>
+  <div class="stat"><div class="stat-v">+6.37</div><div class="stat-l">privileged</div></div>
+  <div class="stat"><div class="stat-v">&minus;0.9</div><div class="stat-l">if greedy</div></div>
+  <div class="stat wide"><div class="stat-note">A learnability probe (140 campaigns &times; 3 rounds &times; 8 actions, 3,360 replays): features the policy can see predict about half a hit between rules; a choice that sees hidden outcomes would gain 6.4.</div></div>
+</div>
+<div class="claims">
+  <div class="claim yes"><div class="claim-h">Supported by the evidence</div><ul class="dash">
+    <li>Bandit exploration doubles the yield: <em>2.16&times;</em> random.</li>
+    <li>Local evidence in the predictor adds 2&ndash;3 hits.</li>
+    <li>RL reproduces the schedule and finds hits earlier.</li></ul></div>
+  <div class="claim no"><div class="claim-h">Not shown</div><ul class="dash">
+    <li>A gain in final hits from any RL method.</li>
+    <li>A benefit of history or gene-level input.</li>
+    <li>Anything beyond this action set and observation.</li></ul></div>
+</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide statement-slide" data-n="13"><div class="body-region anim">
+<div class="statement">
+  <div class="kicker">Takeaways</div>
+  <h1 class="h1">Bandit exploration does the heavy lifting. RL <em>matches</em> it, and finds hits earlier.</h1>
+  <div class="sum-grid">
+    <div><div class="sum-k">What worked</div><p class="body">Two random rounds, then UCB: 2.16&times; the hits of random testing for the same budget.</p></div>
+    <div><div class="sum-k">What the predictor added</div><p class="body">A local residual correction: +2.2 hits on IL-2, +0.8 on a held-out screen.</p></div>
+    <div><div class="sum-k">What RL added</div><p class="body">Six families, one tie on final hits; earlier discovery on a secondary metric.</p></div>
+    <div><div class="sum-k">Next test</div><p class="body">Gene-level actions, a richer state, and a prospective laboratory campaign.</p></div>
+  </div>
+</div></div></section>
+<section class="slide cream chapter-slide" data-n="14"><div class="body-region anim">
+<div class="chapter"><div class="ch-n">APPENDIX</div><h1 class="h1" style="margin-top:18px">For <em>questions</em></h1>
+<p class="lead" style="margin-top:20px">Hyperparameters &middot; TC4 contrasts &middot; course map &middot; cost scenario</p></div></div></section>
+<section class="slide cream" data-n="15"><div class="chrome"><span>Appendix</span><span>A1</span></div><div class="body-region anim">
+<div class="kicker">How each value was chosen &middot; validation campaigns only</div>
+<h2 class="h2">Hyperparameter selection</h2>
+<table class="numbers">
+<tr><th>Setting</th><th class="num">Tried</th><th class="src">Chosen</th></tr>
+<tr><td>Gene features, ridge &lambda;</td><td class="num">3 sets &times; &lambda; &isin; {300, 1k, 3k, 10k}</td><td class="src">both embeddings, &lambda; = 3,000</td></tr>
+<tr><td>Predictor</td><td class="num">ridge; kNN 16, 64; hybrid 16, 64</td><td class="src">hybrid, k = 16</td></tr>
+<tr class="hot"><td>Baseline schedule</td><td class="num">9 rules, bandit, 18 schedules</td><td class="src">random &times; 2, then UCB &beta; = 1</td></tr>
+<tr><td>DQN optimiser</td><td class="num">lr &times; target sync &times; double, 2 seeds</td><td class="src">lr 1e-3, sync 1,000, double</td></tr>
+<tr><td>DQN horizon</td><td class="num">1,000 pilot, one declared 4,000 check</td><td class="src">4,000 episodes</td></tr>
+<tr><td>Policy-gradient learner</td><td class="num">REINFORCE/A2C &times; lr &times; clone/scratch</td><td class="src">A2C, lr 3e-4, clone start</td></tr>
+<tr><td>GAE &lambda;, PPO &epsilon;</td><td class="num">&lambda; &isin; {0.95, 0.8}; &epsilon; &isin; {0.2, 0.1}</td><td class="src">&lambda; = 0.8; &epsilon; = 0.1</td></tr>
+<tr><td>CMA-ES</td><td class="num">not tuned</td><td class="src">&sigma;&#8320; 0.5, pop. 17, 50 generations</td></tr>
+</table></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide " data-n="16"><div class="chrome"><span>Appendix</span><span>A2</span></div><div class="body-region anim">
+<div class="kicker">TC4 &middot; 3 seeds per arm &middot; exploratory, unadjusted</div>
+<h2 class="h2">&lambda;-returns, PPO and CMA-ES on the final setup</h2>
+<table class="numbers dark">
+<tr><th>Contrast</th><th class="num">Final hits [95% CI]</th><th class="src">AUC [95% CI]</th></tr>
+<tr><td>A1 GAE(&lambda; = 0.8) &minus; A0 one-step</td><td class="num">&minus;0.39 [&minus;1.04, 0.26]</td><td class="src">&minus;0.0058 [&minus;0.0088, &minus;0.0030]</td></tr>
+<tr><td>A2 PPO &minus; A0</td><td class="num">&minus;0.60 [&minus;1.27, 0.06]</td><td class="src">&minus;0.0085 [&minus;0.0116, &minus;0.0056]</td></tr>
+<tr class="hot"><td>A0 one-step A2C &minus; schedule</td><td class="num">+0.53 [&minus;0.22, 1.28]</td><td class="src">+0.0094 [0.0063, 0.0126]</td></tr>
+<tr><td>A1 &minus; schedule</td><td class="num">+0.14 [&minus;0.41, 0.66]</td><td class="src">+0.0036 [0.0015, 0.0059]</td></tr>
+<tr><td>A2 &minus; schedule</td><td class="num">&minus;0.07 [&minus;0.67, 0.52]</td><td class="src">+0.0009 [&minus;0.0010, 0.0028]</td></tr>
+<tr><td>A10 CMA-ES &minus; schedule</td><td class="num">&minus;0.19 [&minus;1.15, 0.72]</td><td class="src">+0.0050 [0.0004, 0.0092]</td></tr>
+</table>
+<div class="note-strip">The learners differ mainly in when they switch to UCB: in round 2, one-step A2C uses UCB &beta; = 1 in 80% of campaigns, GAE in 37%, PPO in 14%, the schedule in 0%.</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide cream" data-n="17"><div class="chrome"><span>Appendix</span><span>A3</span></div><div class="body-region anim">
+<div class="kicker">Relation to the course</div>
+<h2 class="h2">Where each lecture appears</h2>
+<table class="numbers">
+<tr><th>Lecture</th><th class="num">Role here</th><th class="src">Status</th></tr>
+<tr><td>Multi-armed bandits</td><td class="num">UCB rules, Thompson bandit, schedule</td><td class="src">tested</td></tr>
+<tr><td>MDPs &middot; DP</td><td class="num">finite-horizon POMDP</td><td class="src">formulation; no transition model for DP</td></tr>
+<tr><td>Monte Carlo &middot; TD</td><td class="num">REINFORCE pilot; TD inside DQN, A2C</td><td class="src">tested</td></tr>
+<tr><td>n-step &middot; eligibility traces</td><td class="num">GAE(&lambda;), forward view</td><td class="src">tested (TC4)</td></tr>
+<tr><td>DQN &middot; double DQN</td><td class="num">Q over 8 rules</td><td class="src">tested (TC1)</td></tr>
+<tr><td>Policy gradient &middot; actor-critic</td><td class="num">A2C</td><td class="src">tested (TC2&ndash;TC4)</td></tr>
+<tr><td>Trust regions</td><td class="num">PPO</td><td class="src">tested (TC4); TRPO not run</td></tr>
+<tr><td>Imitation &middot; transfer</td><td class="num">behaviour cloning; zero-shot to other screens</td><td class="src">tested; DAgger not run</td></tr>
+<tr><td>Derivative-free</td><td class="num">CMA-ES schedule search</td><td class="src">tested (TC4)</td></tr>
+</table></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+<section class="slide " data-n="18"><div class="chrome"><span>Appendix</span><span>A4</span></div><div class="body-region anim">
+<div class="kicker">Practical significance &middot; hypothetical assay prices</div>
+<h2 class="h2">What the gains are worth to a lab</h2>
+<table class="numbers dark">
+<tr><th>Quantity (TC2, 500 IL-2 campaigns)</th><th class="num">c = $50 per assay</th><th class="src">Reading</th></tr>
+<tr><td>Cost per expected hit: random</td><td class="num">$992.22</td><td class="src">17.74 hits for $17,600</td></tr>
+<tr class="hot"><td>Cost per expected hit: schedule</td><td class="num">$459.31</td><td class="src">&minus;53.7% against random</td></tr>
+<tr><td>Cost per expected hit: A2C</td><td class="num">$454.95</td><td class="src">gain interval includes zero</td></tr>
+<tr><td>Break-even controller cost, observed gain</td><td class="num">$168.84</td><td class="src">per campaign</td></tr>
+<tr><td>Break-even at the lower 95% limit</td><td class="num">&minus;$182.83</td><td class="src">RL may cost more per hit</td></tr>
+</table>
+<div class="note-strip">Both methods run 11 batches, so earlier discovery saves calendar time only if follow-up can start before the screen ends.</div></div><div class="foot"><span>Dhanush Dhana Shekar &middot; Shruthi Venkataraman</span><span>CSCE 642 &middot; Texas A&amp;M</span></div></section>
+</div></div>
+<div class="progress" id="prog"></div>
+<div class="hint">&larr; &rarr; navigate &nbsp;&middot;&nbsp; N notes &nbsp;&middot;&nbsp; P presenter &nbsp;&middot;&nbsp; F fullscreen</div>
+<aside id="notes"><h4>Speaker notes</h4><pre id="notetext"></pre></aside>
+<script>
+const NOTES={"1": "[0:00 - 0:21]  Slide 1 / 13 \u00b7 Cover  \u00b7  58 words\n\nHi, we are Dhanush Dhana Shekar and Shruthi Venkataraman, and this is Learning to Screen.\n\nA lab with a limited budget can test only a few hundred genes out of thousands, so it must decide, round by round, which genes to test next.\n\nCan reinforcement learning make that decision better than the strongest fixed rule we could build?\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 65 words)\n\nHi, we are Dhanush Dhana Shekar and Shruthi Venkataraman, and this is Learning to Screen.\n\nA genetic screen with a limited budget can test only a few hundred genes out of thousands. So the lab has to decide, round by round, which genes to test next.\n\nWe asked one question. Can reinforcement learning make that decision better than the strongest fixed rule we could build?", "2": "[0:21 - 0:45]  Slide 2 / 13 \u00b7 The setting  \u00b7  65 words\n\nA CRISPR screen switches off one gene at a time and measures a readout. We replay two published screens that measure IL-2 and interferon-gamma in primary T cells.\n\nEach campaign draws three thousand genes and has three hundred fifty-two assays: one random batch of thirty-two, then ten chosen batches of thirty-two. About one hundred fifty genes are hits: the top five percent by absolute effect.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 107 words)\n\nHere is the setting. A CRISPR screen switches off one gene at a time and measures a readout. We use two published screens from Schmidt and colleagues, which measure how much IL-2 and interferon-gamma primary human T cells produce.\n\nWe replay these screens offline. Each simulated campaign draws a pool of three thousand genes and has a budget of three hundred fifty-two assays: one random batch of thirty-two, then ten batches of thirty-two that the policy chooses.\n\nAbout one hundred fifty genes in each pool are hits: the top five percent by absolute effect. The results of a batch arrive only after the whole batch is chosen.", "3": "[0:45 - 1:18]  Slide 3 / 13 \u00b7 Formulation  \u00b7  91 words\n\nWe model a campaign as a finite-horizon, partially observed Markov decision process. The hidden state is every outcome in the pool. The policy observes thirty-two numbers computed only from measured genes.\n\nPicking thirty-two genes out of three thousand is combinatorial, so the action is one of eight batch rules: random, UCB at five exploration levels, k-means, and a neighbourhood rule.\n\nThe reward is new hits over one hundred fifty, with gamma equal to one, so the return is recall. A non-interference test checks that no hidden outcome leaks into the observation.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 134 words)\n\nWe model one campaign as a finite-horizon, partially observed Markov decision process.\n\nThe hidden state is every outcome in the pool, including the genes nobody has tested. The policy observes thirty-two numbers computed only from measured genes: the clock, proxy-hit rates, how well the model fits, and a summary of what each rule would propose.\n\nChoosing thirty-two genes out of three thousand is combinatorial, so the action is one of eight batch rules: random, an upper-confidence-bound rule at five exploration levels, k-means diversity, and a neighbourhood rule.\n\nThe reward is the new hits divided by one hundred fifty, with gamma equal to one, so the return is recall. The true hit cutoff depends on untested genes, so it feeds only the reward, and a non-interference test checks that nothing hidden leaks into the observation.", "4": "[1:18 - 1:46]  Slide 4 / 13 \u00b7 Predictor  \u00b7  78 words\n\nEvery rule ranks genes by a prediction. A bootstrap ensemble of five kernel ridge models, on STRING network and GenePT text embeddings, gives a mean and an uncertainty.\n\nRidge alone is weak, so we add the honest, out-of-fold error of the sixteen most similar measured genes, shrunk towards zero when those neighbours are few.\n\nWith the rule held fixed, this hybrid adds two point two IL-2 hits per campaign, and zero point eight on a held-out tau screen.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 130 words)\n\nEvery rule ranks genes by a prediction, so the predictor matters.\n\nWe fit a bootstrap ensemble of five kernel ridge models on two gene embeddings: one from the STRING protein network and one from GenePT text. The mean of the members is the prediction, mu, and their spread is the uncertainty, sigma.\n\nRidge alone explains only a few percent of the variance. So we add a local correction: the average error of the sixteen most similar measured genes, computed out of fold so it is honest, and shrunk towards zero when those neighbours are few or far away.\n\nWith the acquisition rule held fixed, this hybrid finds two point two more IL-2 hits per campaign than ridge, and zero point eight more on a tau screen that we held out.", "5": "[1:46 - 2:09]  Slide 5 / 13 \u00b7 Protocol  \u00b7  62 words\n\nTo keep comparisons fair, every hyperparameter and every baseline is chosen on validation campaigns, never on test.\n\nAll methods run on the same five hundred test pools with the same random draws, so every difference is paired. Intervals come from a crossed bootstrap over pools and training seeds, and before any pilot we fixed plus or minus two hits as practical equivalence.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 103 words)\n\nTo keep the comparison fair, we fixed the protocol in advance.\n\nGenes are split once into training, validation and test sets. Every hyperparameter and every baseline is chosen on one hundred validation campaigns, never on test.\n\nAll methods then run on the same five hundred IL-2 test pools, with the same random draws in each pool and round, so every difference is paired.\n\nWe report each difference with a ninety-five percent interval from a crossed bootstrap, which resamples both the pools and the training seeds. And before any pilot run, we fixed plus or minus two hits as the margin of practical equivalence.", "6": "[2:09 - 2:32]  Slide 6 / 13 \u00b7 Baseline  \u00b7  64 words\n\nThe strongest fixed baseline came from a search over eighteen schedules: two random rounds, then UCB with beta equal to one. That is explore-then-exploit, from the bandit lectures.\n\nFor the same budget, it finds thirty-eight point three hits against seventeen point seven for random: two point one six times the yield, and about half the cost per hit. Every learner has to beat this.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 83 words)\n\nFirst, the strongest fixed baseline. A search over eighteen schedules on validation picked a simple one: two random rounds, then the upper-confidence-bound rule with beta equal to one. That is explore-then-exploit, straight from the bandit lectures.\n\nWith the same three hundred fifty-two assays, it finds thirty-eight point three hits, against seventeen point seven for random testing. That is two point one six times the yield, so the cost per hit falls by about fifty-four percent.\n\nEvery learned controller has to beat this schedule.", "7": "[2:32 - 2:58]  Slide 7 / 13 \u00b7 Adapting RL  \u00b7  72 words\n\nWe adapted six families from the course. Double DQN learns a Q-value for each rule, with full-state, clock-only and gamma-zero variants to locate any gain.\n\nREINFORCE and A2C learn a policy and a critic; a pilot picked A2C, which we start from a clone of the schedule.\n\nA GRU adds memory, a set encoder adds gene-level input, GAE adds lambda-returns, PPO adds a clipped trust region, and CMA-ES searches schedules without gradients.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 110 words)\n\nWe then adapted six families of methods from the course to this problem.\n\nDouble DQN learns a Q-value for each of the eight rules. We trained it with the full state, with only the clock, and with gamma equal to zero, to see where any gain would come from.\n\nREINFORCE and A2C learn a policy and a critic directly; a validation pilot selected A2C. We start A2C from a behaviour clone of the schedule.\n\nA GRU gives the policy memory of the campaign, and a set encoder lets it read individual genes. GAE adds lambda-returns, PPO adds a clipped trust region, and CMA-ES searches the ten-round schedule directly, without gradients.", "8": "[2:58 - 3:24]  Slide 8 / 13 \u00b7 Warm start  \u00b7  72 words\n\nThe key adaptation is the warm start. The clone's first layer reads only the clock, so it reproduces the schedule exactly. A2C then fine-tunes it with the full observation. The clone start is worth one point four five hits over starting from scratch.\n\nWith only the clock, or with gamma equal to zero, A2C drops the random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 103 words)\n\nThe key adaptation is the warm start. We first clone the schedule. The clone's first layer reads only the clock, so its greedy action reproduces the schedule exactly in all ten rounds. Then A2C fine-tunes it with the full observation.\n\nStarting from the clone is worth one point four five hits over starting from scratch.\n\nThe ablations explain why. If A2C sees only the clock, or if gamma is zero, it drops the early random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later in the campaign, and a learner without the delayed return cannot see that.", "9": "[3:24 - 3:49]  Slide 9 / 13 \u00b7 Main result  \u00b7  69 words\n\nHere is the main result. Each line is a learner minus the schedule, with a ninety-five percent interval.\n\nThe primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. DQN, the memory variants, GAE, PPO and CMA-ES all sit inside the plus or minus two hit band.\n\nRL matched the baseline. It did not beat it.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 90 words)\n\nHere is the main result. Each line is one learned controller minus the schedule, in hits per campaign, with its ninety-five percent interval.\n\nThe primary test, in gold, is A2C fine-tuned from the clone: plus zero point three seven hits, with an interval from minus zero point four zero to plus one point one one.\n\nDQN, the memory and gene-level variants, GAE, PPO and CMA-ES all fall inside the plus or minus two hit band as well.\n\nSo reinforcement learning matched this strong baseline, but it did not beat it.", "10": "[3:49 - 4:08]  Slide 10 / 13 \u00b7 Earlier discovery  \u00b7  52 words\n\nWhere RL did help is timing. A2C switches to UCB earlier, so after ninety-six assays it has found eight point one hits, against four point eight for the schedule.\n\nThe curves meet by the end. So the lab sees good candidates sooner, a secondary result, but it does not need fewer assays.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 89 words)\n\nThere is one place where RL did help: timing. A2C learned to switch from random batches to the UCB rule earlier than the schedule.\n\nAfter ninety-six assays, it has found eight point one hits on average, against four point eight for the schedule. The two curves meet again by the end, so the final count is the same.\n\nThe area under the discovery curve rises by zero point zero zero nine. This is a secondary result: the lab sees good candidates sooner, but it does not need fewer assays.", "11": "[4:08 - 4:21]  Slide 11 / 13 \u00b7 History and gene input  \u00b7  34 words\n\nMore information did not help. A GRU over the campaign history cost zero point seven hits, a set encoder over individual genes was inconclusive, and all three set-encoder runs collapsed to the greedy rule.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 59 words)\n\nCould more information help? We gave A2C a GRU over the whole campaign history, and a set encoder that reads the measured genes and the current proposals.\n\nNeither helped. History cost zero point seven hits, and the richer input changed the result by minus zero point seven, an inconclusive difference. All three set-encoder runs collapsed to the greedy rule.", "12": "[4:21 - 4:42]  Slide 12 / 13 \u00b7 Why RL ties  \u00b7  59 words\n\nWhy does RL tie? A probe shows that observable features predict only about half a hit of difference between the rules, while a choice that could see the hidden outcomes would gain six point four.\n\nMost of the value depends on information the lab does not have. That limits this action space and observation, not reinforcement learning in general.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 93 words)\n\nWhy does RL tie? We ran a probe on training campaigns. Features that the policy can observe predict only about half a hit of difference between the rules. A choice that could see the hidden outcomes would gain six point four hits.\n\nSo most of the gap between rules depends on information that a lab does not have when it chooses.\n\nWith eight rule-level actions and this observation, the schedule is already close to what these learners can reach. That is a statement about this action space, not about reinforcement learning in general.", "13": "[4:42 - 5:02]  Slide 13 / 13 \u00b7 Close  \u00b7  54 words\n\nTo sum up. Bandit exploration does the heavy lifting: it more than doubles the hits for the same budget. Local evidence in the predictor adds two to three more.\n\nDeep RL, across six course families, matched that baseline and found hits earlier. Gene-level actions or a richer state are the next test. Thank you.\n\n----------------------------------------\nFULL-LENGTH VERSION (rehearsal, 72 words)\n\nTo sum up. Bandit exploration does the heavy lifting: two random rounds, then UCB, more than doubles the hits a lab finds for the same budget. Local evidence in the predictor adds two to three more.\n\nDeep RL, across six families from the course, matched that baseline and found hits earlier, but it did not add final hits.\n\nChoosing individual genes, or a richer state, is the natural next test. Thank you.", "14": "[Backup]  Appendix  \u00b7  15 words\n\nThis is the end of the presentation. The following slides are backup material for questions.", "15": "[Backup]  Hyperparameters  \u00b7  138 words\n\nEvery value in this table was chosen on the one hundred validation campaigns, never on test.\n\nFor the predictor, we compared three feature sets and four ridge penalties; both embeddings with lambda three thousand gave the best return of the best rule. Among five predictors, only the hybrid with sixteen neighbours improved both top-thirty-two precision and yield.\n\nThe baseline schedule was chosen from nine rules, a rule bandit and eighteen schedules. For DQN we swept the learning rate, the target update and the double target, then ran one pre-declared longer check. For the policy-gradient learners, a sixteen-run pilot selected A2C with learning rate three times ten to the minus four and a clone start. For GAE and PPO we tried two values each and kept lambda zero point eight and epsilon zero point one. CMA-ES was not tuned.", "16": "[Backup]  TC4 detail  \u00b7  103 words\n\nThese are the TC4 contrasts, with three seeds per arm.\n\nGAE with lambda zero point eight was zero point three nine hits below one-step A2C, and PPO was zero point six zero below. One-step A2C with new seeds replicated the TC2 result: plus zero point five three hits against the schedule, and a higher area under the discovery curve.\n\nThe learners differ mainly in when they switch to UCB. In round two, one-step A2C uses UCB in eighty percent of campaigns, GAE in thirty-seven percent, PPO in fourteen percent, and the schedule in none. The policies that switch earlier also find hits earlier.", "17": "[Backup]  Course map  \u00b7  82 words\n\nThis table maps the course to the project.\n\nBandits give the UCB rules and the schedule. The MDP lectures give the formulation; dynamic programming does not apply, because there is no transition model of a screen. Monte Carlo and temporal-difference learning appear inside REINFORCE, DQN and A2C. Eligibility traces appear in their forward view, as GAE. Trust regions appear as PPO. Imitation learning appears as behaviour cloning, and derivative-free optimisation as CMA-ES. TRPO and DAgger were not run on the final setup.", "18": "[Backup]  Cost scenario  \u00b7  125 words\n\nThis slide turns the results into money, with a hypothetical price of fifty dollars per assay. A campaign then costs seventeen thousand six hundred dollars for every method.\n\nRandom testing costs about nine hundred ninety-two dollars per expected hit. The schedule costs about four hundred fifty-nine dollars, which is fifty-four percent less. A2C costs about four hundred fifty-five dollars, but its gain interval includes zero.\n\nAt the observed gain, the RL controller could cost at most about one hundred sixty-nine dollars per campaign before it becomes more expensive per hit than the schedule; at the lower confidence limit, it is already more expensive. And because both methods run eleven batches, earlier discovery saves calendar time only if follow-up work can start before the screen ends."};
+const TITLES={"1": "Cover", "2": "The setting", "3": "Formulation", "4": "Predictor", "5": "Protocol", "6": "Baseline", "7": "Adapting RL", "8": "Warm start", "9": "Main result", "10": "Earlier discovery", "11": "History and gene input", "12": "Why RL ties", "13": "Close", "14": "Appendix", "15": "Hyperparameters", "16": "TC4 detail", "17": "Course map", "18": "Cost scenario"};
+const MAIN=13;
+/* === FIXED 16:9 STAGE SCALER === */
+const stage=document.getElementById('stage');
+function fit(){
+  const s=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`;
+}
+addEventListener('resize',fit);fit();
+
+/* === CONTENT === */
+const slides=[...document.querySelectorAll('.slide')];
+const TOTAL=slides.length;
+let i=0, started=Date.now();
+
+/* === CROSS-WINDOW SYNC (presenter window lives in a separate browser window) === */
+const chan=('BroadcastChannel' in window)?new BroadcastChannel('lts-deck'):null;
+function broadcast(){
+  const msg={type:'slide',i:i,n:slides[i].dataset.n,total:TOTAL,started:started};
+  if(chan) chan.postMessage(msg);
+  try{localStorage.setItem('lts-deck',JSON.stringify({...msg,t:Date.now()}));}catch(e){}
+}
+function show(n,quiet){
+  i=Math.max(0,Math.min(TOTAL-1,n));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+  document.getElementById('prog').style.width=((i+1)/TOTAL*100)+'%';
+  document.getElementById('notetext').textContent=NOTES[slides[i].dataset.n]||'(no notes)';
+  try{location.hash=i+1;}catch(e){}
+  if(!quiet) broadcast();
+}
+/* the presenter window can drive the main deck too */
+if(chan) chan.onmessage=e=>{ if(e.data&&e.data.type==='goto'&&e.data.i!==i) show(e.data.i,true); };
+addEventListener('storage',e=>{
+  if(e.key==='lts-deck-cmd'&&e.newValue){
+    try{const d=JSON.parse(e.newValue); if(d.type==='goto'&&d.i!==i) show(d.i,true);}catch(err){}
+  }
+});
+
+/* === PRESENTER WINDOW === */
+let pres=null;
+function openPresenter(){
+  if(pres&&!pres.closed){pres.focus();return;}
+  pres=window.open('','lts-presenter','width=1100,height=780');
+  if(!pres){alert('Allow pop-ups for this page to open the presenter window.');return;}
+  pres.document.write(PRESENTER_HTML);
+  pres.document.close();
+  /* hand the notes across once the presenter document has parsed */
+  const inject=()=>{
+    try{ if(pres.__inject){ pres.__inject(NOTES,TITLES); broadcast(); } else setTimeout(inject,60); }
+    catch(e){ setTimeout(inject,60); }
+  };
+  setTimeout(inject,80);
+}
+const PRESENTER_HTML="<!doctype html><html><head><meta charset='utf-8'><title>Presenter &middot; Learning to Screen<\/title>\n<link rel='preconnect' href='https://fonts.googleapis.com'><link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>\n<link href='https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:wght@600&display=swap' rel='stylesheet'>\n<style>\n*{box-sizing:border-box}\nbody{margin:0;background:#0E1526;color:#E2DCD0;font-family:'DM Sans',system-ui,sans-serif;\n display:flex;flex-direction:column;height:100vh;overflow:hidden}\nheader{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;\n border-bottom:1px solid #2E3D5C;font-family:'IBM Plex Mono',monospace;font-size:12px;\n letter-spacing:.16em;text-transform:uppercase;color:#8A96A8;flex:none}\nheader b{color:#C8A870;font-weight:500}\n#clock{font-size:26px;color:#E2DCD0;letter-spacing:.06em}\n#now{flex:none;padding:16px 22px 10px}\n#now .k{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.2em;\n text-transform:uppercase;color:#C8A870;margin-bottom:5px}\n#now .t{font-family:'Source Serif 4',Georgia,serif;font-size:26px;font-weight:600;line-height:1.2}\n#notes{flex:1;overflow:auto;padding:6px 22px 20px;white-space:pre-wrap;font-size:16.5px;\n line-height:1.66;color:#CFD6E2;border-top:1px solid #1E2A44;margin-top:10px;padding-top:16px}\n#next{flex:none;border-top:1px solid #2E3D5C;padding:12px 22px 14px;background:#0A1020}\n#next .k{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.2em;\n text-transform:uppercase;color:#4E5A6E;margin-bottom:4px}\n#next .t{font-size:15px;color:#8A96A8}\nfooter{flex:none;display:flex;gap:10px;padding:12px 22px 16px;border-top:1px solid #2E3D5C}\nbutton{flex:1;background:#16203A;color:#E2DCD0;border:1px solid #2E3D5C;padding:11px;\n font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;\n cursor:pointer;border-radius:0}\nbutton:hover{border-color:#C8A870;color:#C8A870}\nbutton:focus-visible{outline:2px solid #C8A870;outline-offset:2px}\n.bar{height:2px;background:#C8A870;width:0;transition:width .3s}\n<\/style><\/head><body>\n<header><span>Presenter &middot; <b id='pos'>1 / 1<\/b><\/span><span id='clock'>00:00<\/span><\/header>\n<div class='bar' id='bar'><\/div>\n<div id='now'><div class='k' id='kick'>\u2014<\/div><div class='t' id='title'>\u2014<\/div><\/div>\n<div id='notes'>Waiting for the deck\u2026<\/div>\n<div id='next'><div class='k'>Next up<\/div><div class='t' id='nextt'>\u2014<\/div><\/div>\n<footer><button id='prev'>&larr; Prev<\/button><button id='next-b'>Next &rarr;<\/button><\/footer>\n<script>\nlet NOTES={},TITLES={},cur=0,total=1,t0=Date.now();\nconst chan=('BroadcastChannel' in window)?new BroadcastChannel('lts-deck'):null;\nfunction paint(){\n  document.getElementById('pos').textContent=(cur+1)+' / '+total;\n  document.getElementById('bar').style.width=((cur+1)/total*100)+'%';\n  const n=String(cur+1);\n  document.getElementById('kick').textContent=TITLES[n]||'\u2014';\n  document.getElementById('title').textContent='Slide '+(cur+1);\n  document.getElementById('notes').textContent=NOTES[n]||'(no notes for this slide)';\n  document.getElementById('nextt').textContent=(cur+2<=total)?(TITLES[String(cur+2)]||'\u2014'):'End of deck';\n}\nfunction goto(i){cur=Math.max(0,Math.min(total-1,i));\n  if(chan)chan.postMessage({type:'goto',i:cur});\n  try{localStorage.setItem('lts-deck-cmd',JSON.stringify({type:'goto',i:cur,t:Date.now()}));}catch(e){}\n  paint();}\nif(chan)chan.onmessage=e=>{const d=e.data;if(d&&d.type==='slide'){cur=d.i;total=d.total;if(d.started)t0=d.started;paint();}};\naddEventListener('storage',e=>{if(e.key==='lts-deck'&&e.newValue){try{const d=JSON.parse(e.newValue);\n  cur=d.i;total=d.total;if(d.started)t0=d.started;paint();}catch(err){}}});\ndocument.getElementById('prev').onclick=()=>goto(cur-1);\ndocument.getElementById('next-b').onclick=()=>goto(cur+1);\naddEventListener('keydown',e=>{if(['ArrowRight','ArrowDown',' '].includes(e.key)){e.preventDefault();goto(cur+1);}\n  else if(['ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();goto(cur-1);}});\nsetInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);\n  document.getElementById('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);\nwindow.__inject=(n,t)=>{NOTES=n;TITLES=t;paint();};\npaint();\n<\/script><\/body><\/html>";
+setTimeout(()=>{},0);
+
+/* === KEYS === */
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();show(i+1);}
+  else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();show(i-1);}
+  else if(e.key==='Home')show(0); else if(e.key==='End')show(TOTAL-1);
+  else if(e.key==='n'||e.key==='N')document.getElementById('notes').classList.toggle('on');
+  else if(e.key==='p'||e.key==='P')openPresenter();
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+let x0=null;
+addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;
+  if(Math.abs(d)>55)show(i+(d<0?1:-1));x0=null;},{passive:true});
+addEventListener('beforeunload',()=>{if(pres&&!pres.closed)pres.close();});
+show(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+
+</script>
+</body></html>

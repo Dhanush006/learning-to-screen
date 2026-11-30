@@ -1,0 +1,38 @@
+# TC3 Stage B RESUME after job 20588119 (Dhanush's decision, 2026-11-18): job-list lines 2-34 of stageB.txt, with
+# (a) the learnability diagnostic rerun with chunked batches (16 bases x 8 branches) and the explicit retry flag; its
+#     failed first attempt stays charged (3,360), and
+# (b) gru_rich seed 2 (training line and its test evaluation) left out: with the rerun, the plan needs
+#     3,860 + 3,360 + 36,000 = 43,220 > 40,000 campaign-equivalents. The cap refuses the last training run in job-list
+#     order, and a refused line would stop the launcher before the evaluations. Planned total 7,220 + 32,000 = 39,220.
+# Runs ONLY through: sbatch --export=ALL,JOBLIST=configs/jobs/tc3/stageB_resume.txt slurm/tc3_stageB.slurm
+python scripts/tc3_learnability.py --config configs/tc3/hist.yaml --out results/tc3/learnability --set tc3.ledger_retry=true --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 0 --set tc3.condition=ff_summary --out results/tc3/train/ff_summary/seed0 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 1 --set tc3.condition=ff_summary --out results/tc3/train/ff_summary/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 2 --set tc3.condition=ff_summary --out results/tc3/train/ff_summary/seed2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 0 --set tc3.condition=gru_summary --out results/tc3/train/gru_summary/seed0 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 1 --set tc3.condition=gru_summary --out results/tc3/train/gru_summary/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 2 --set tc3.condition=gru_summary --out results/tc3/train/gru_summary/seed2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 0 --set tc3.condition=gru_rich --out results/tc3/train/gru_rich/seed0 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 1 --set tc3.condition=gru_rich --out results/tc3/train/gru_rich/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=0 --set schedule.late=2 --set eval.mode=val --out results/tc3/sched_search/s0_b0.5 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=0 --set schedule.late=3 --set eval.mode=val --out results/tc3/sched_search/s0_b1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=0 --set schedule.late=4 --set eval.mode=val --out results/tc3/sched_search/s0_b2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=1 --set schedule.late=2 --set eval.mode=val --out results/tc3/sched_search/s1_b0.5 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=1 --set schedule.late=3 --set eval.mode=val --out results/tc3/sched_search/s1_b1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=1 --set schedule.late=4 --set eval.mode=val --out results/tc3/sched_search/s1_b2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=2 --set schedule.late=2 --set eval.mode=val --out results/tc3/sched_search/s2_b0.5 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=2 --set schedule.late=3 --set eval.mode=val --out results/tc3/sched_search/s2_b1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=2 --set schedule.late=4 --set eval.mode=val --out results/tc3/sched_search/s2_b2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=3 --set schedule.late=2 --set eval.mode=val --out results/tc3/sched_search/s3_b0.5 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=3 --set schedule.late=3 --set eval.mode=val --out results/tc3/sched_search/s3_b1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set schedule.switch=3 --set schedule.late=4 --set eval.mode=val --out results/tc3/sched_search/s3_b2 --device cuda
+python scripts/tc3_select_schedule.py --exec
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/ff_summary/seed0 --set eval.mode=test --out results/tc3/final/ff_summary/seed0 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/ff_summary/seed1 --set eval.mode=test --out results/tc3/final/ff_summary/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/ff_summary/seed2 --set eval.mode=test --out results/tc3/final/ff_summary/seed2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_summary/seed0 --set eval.mode=test --out results/tc3/final/gru_summary/seed0 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_summary/seed1 --set eval.mode=test --out results/tc3/final/gru_summary/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_summary/seed2 --set eval.mode=test --out results/tc3/final/gru_summary/seed2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_rich/seed0 --set eval.mode=test --out results/tc3/final/gru_rich/seed0 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_rich/seed1 --set eval.mode=test --out results/tc3/final/gru_rich/seed1 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy schedule --set eval.mode=test --out results/tc3/final/schedule --device cuda

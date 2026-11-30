@@ -1,0 +1,14 @@
+name,method,seed,status,detail,out,identity
+schedule,eval,0,verified,,/scratch/user/dshekar/l2s/results/tc4/final/schedule,354d70983a2faf5ec9e6b1e148abc0c58bf01db7056dcdee47f37e5b9a1a3c87
+a2c_onestep,pg,20,verified,,/scratch/user/dshekar/l2s/results/tc4/final/a2c_onestep/seed20,ec32c014192442efd4d95f2a86be72dc2c1ef9067ea91a192e7f66c080812989
+a2c_gae,pg,20,verified,,/scratch/user/dshekar/l2s/results/tc4/final/a2c_gae/seed20,28556ecfd97f5f46fe063d34aa8d0700294a6106c7cd131aabcd9e06ed82cf03
+ppo,pg,20,verified,,/scratch/user/dshekar/l2s/results/tc4/final/ppo/seed20,e7eb4a0f1e2f1cb5f45fc6e889f8851a1eb41cfad0b2f05a67429e67a8218fc3
+a2c_onestep,pg,21,verified,,/scratch/user/dshekar/l2s/results/tc4/final/a2c_onestep/seed21,80e7ea8b13fabee2bb8b01b615785bfe285f82dda0b406d1360e0517325e3e91
+a2c_gae,pg,21,verified,,/scratch/user/dshekar/l2s/results/tc4/final/a2c_gae/seed21,e29a72e78ad04196e451d63cf1d5dd40912b6a061401ebc4386ca9499d19867f
+ppo,pg,21,verified,,/scratch/user/dshekar/l2s/results/tc4/final/ppo/seed21,67067d3ebeaf589cd3658e2f48c0e985a4504497f6828bea29c32ea412aae9f0
+a2c_onestep,pg,22,verified,,/scratch/user/dshekar/l2s/results/tc4/final/a2c_onestep/seed22,0c25cdd6de0248f97aec6c2afc41d827955b55fe392f038f8bf1eebd2eb38c4f
+a2c_gae,pg,22,verified,,/scratch/user/dshekar/l2s/results/tc4/final/a2c_gae/seed22,a08607302fdb5d6b5cfd889412e3c615d4ab87ce532537afff5f01435bb521a2
+ppo,pg,22,verified,,/scratch/user/dshekar/l2s/results/tc4/final/ppo/seed22,0cd737019353034dda588c0f468e776ca38bda0583f3aaebd069a1cc06da11fc
+cma_schedule,cma,20,verified,,/scratch/user/dshekar/l2s/results/tc4/final/cma_schedule/seed20,103df3986ef20aad7683fc3aa0445fca08c401685cd2e9eb01596e41adee3fff
+cma_schedule,cma,21,verified,,/scratch/user/dshekar/l2s/results/tc4/final/cma_schedule/seed21,4f005f3ff9a85ba60f567130e077d41741ea6d9c4fb226744ae8fef18411de71
+cma_schedule,cma,22,verified,,/scratch/user/dshekar/l2s/results/tc4/final/cma_schedule/seed22,737c9367dfc715a5be0faa42bd4a1ef7a65b742e65ab7954868528ef802548cf

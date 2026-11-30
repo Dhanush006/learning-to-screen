@@ -1,0 +1,183 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\setlist{itemsep=2pt, topsep=3pt}
+\newcommand{\ifng}{IFN-$\gamma$}
+\newcommand{\iltwo}{IL-2}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{Individual Contribution Statement}\\[2pt]\large Learning to Screen: Reinforcement Learning for Budgeted Genetic Perturbation Screens\\[2pt]\normalsize CSCE 642 Deep Reinforcement Learning, Final Project}
+\author{Shruthi Venkataraman (UIN 137007875)\\[2pt]\small Team: Dhanush Dhana Shekar (UIN 937005904); Shruthi Venkataraman (UIN 137007875)}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\section{Summary}
+This statement describes the contribution of Shruthi to the project. The project divides into 16 work packages. For each package, the team named one \emph{lead} and, where relevant, one \emph{support} author. The lead directed the work, made or approved the design decisions, and reviewed the outputs. The support author took part in the discussion and the review. Both authors discussed the idea and the overall design. Table~\ref{tab:summary} lists the role of Shruthi in each package. Section~\ref{sec:led} describes the 6 packages that Shruthi led, and Section~\ref{sec:sup} the 2 packages that Shruthi supported. All numbers are hits per campaign on held-out test campaigns with 95\% confidence intervals from the crossed bootstrap, as in the final report, unless a line says otherwise.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{@{}rLll@{}}\toprule
+\# & Work package & Role of Shruthi & Other author \\ \midrule
+1 & Problem framing & Support & Dhanush (lead) \\
+2 & Data curation & --- & Dhanush (lead) \\
+3 & Environment design & Lead & Dhanush (support) \\
+4 & Predictor & --- & Dhanush (lead) \\
+5 & Bandit baselines & --- & Dhanush (lead) \\
+6 & Compute infrastructure & Lead & --- \\
+7 & Value-based RL (TC1) & --- & Dhanush (lead) \\
+8 & Policy gradient and imitation (TC2) & --- & Dhanush (lead) \\
+9 & History and gene-level input (TC3) & Support & Dhanush (lead) \\
+10 & Course-method extension (TC4) & --- & Dhanush (lead) \\
+11 & Evaluation design & Lead & --- \\
+12 & Audit and review & Lead & --- \\
+13 & Practical analysis & --- & Dhanush (lead) \\
+14 & Writing & Lead & Dhanush (support) \\
+15 & Video & Lead & --- \\
+16 & Release & --- & Dhanush (lead) \\
+\bottomrule\end{tabularx}
+\caption{Role of Shruthi in each work package.}\label{tab:summary}\end{table}
+
+\section{Packages led by Shruthi}
+\label{sec:led}
+
+\subsection{Package 3: Environment design}
+\textbf{Role.} Lead (Shruthi); support: Dhanush. This package defines what the controller can do, what it can see, and how a campaign is scored.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Actions: 8 rules. Random; UCB $|\tilde\mu| + \beta\sigma$ with $\beta \in \{0, 0.5, 1, 2, 4\}$; k-means diversity over the top 320 genes; and local16, the similarity-weighted mean of measured $y$ over the 16 nearest measured genes.
+  \item Observation: 32 numbers built only from measured genes. There are 16 summary features (clock 2, proxy-hit rates 3, prediction summaries 5, model quality 5, residual correction 1) and 2 features per rule (mean predicted $|\mu|$ of the proposal and its mean pairwise cosine similarity).
+  \item Hits: a gene is a hit if $|y|$ is in the top 5\% of its pool (about 150 hits per pool). This cutoff depends on unmeasured outcomes, so it feeds only the reward and the metrics.
+  \item Pairing: per-round randomness is seeded by (pool, round). Two methods on the same pool therefore share the initial batch and the bootstrap draws.
+  \item Information boundary: an earlier observation exposed the true hit rate and the recovered-hit fraction. The repaired observation removes both. Non-interference tests change only unmeasured outcomes and require identical observations, proposals, actions and bandit updates. A negative-control test confirms that the old observation fails this check.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item A Gymnasium-style environment with a tested information boundary, used by every stage.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/envs/core.py}, \path{l2s/envs/selection.py}, \path{l2s/envs/features.py}, \path{tests/test_tc1.py} (\texttt{test\_noninterference\_*}, \texttt{test\_negative\_control\_schema1\_leaks}).\par}
+
+\subsection{Package 6: Compute infrastructure}
+\textbf{Role.} Lead (Shruthi); no support author. This package makes the experiments fast enough to run at the planned scale and records every unit of compute.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Batched PyTorch simulator: many campaigns run in parallel on one A100 GPU. A precomputed gene-by-gene Gram matrix turns each model refit into a gather and a small linear solve.
+  \item Equivalence check: the GPU simulator matches the NumPy reference on average (37.49 against 37.46 hits on 100 pools). Float32 tie-breaks change individual trajectories, so the two backends are never paired in a contrast.
+  \item Cluster workflow: Slurm job arrays on the Texas A\&M Grace cluster, with fixed job lists per stage and compute caps declared before each stage.
+  \item Ledgers: each stage records campaign-equivalents and GPU seconds. Approximate GPU use: 1.6 h (TC1), 1.17 h (TC2), 2.23 h (TC3), 1.19 h (TC4).
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item The 31 two-readout runs of TC1 took 0.20 GPU run-hours; a CPU attempt had used 15.0 CPU run-hours and finished only 18 of 31 runs (the workloads were not identical, so no controlled speed-up is claimed).
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/torchsim/}, \path{l2s/run_torch.py}, \path{docs/torchsim_spec.md}, \path{slurm/}, \path{report/tc2/compute_ledger.csv}, \path{l2s/tc3_ledger.py}.\par}
+
+\subsection{Package 11: Evaluation design}
+\textbf{Role.} Lead (Shruthi); no support author. This package defines how every claim in the report is tested, so that a result cannot come from test-set selection or from chance pairing.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Selection: every tuned value is chosen on 100 validation campaigns from validation genes, never on test campaigns.
+  \item Pairing: all methods run on the same test pools (200 per readout in TC1, 500 \iltwo{} pools in TC2--TC4), with shared initial batches and bootstrap draws.
+  \item Crossed bootstrap: 4{,}000 draws; each draw resamples the pools jointly for both methods and resamples the training seeds of each learned method. The 95\% interval therefore covers both pool and seed variation.
+  \item Thresholds fixed before the pilots: +1 hit is a useful signal; $\pm 2$ hits is the margin of practical equivalence. One primary contrast per stage; other contrasts are exploratory and unadjusted.
+  \item Frozen plans: each stage records its question, arms and selection rule before any run. Test genes inspected in earlier cycles are reported as development evidence.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item A uniform statistical protocol for all four stages and the hyperparameter record of the report (Table 2).
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/tc1_stats.py}, \path{report/hparams.md}, \path{report/targeted_cycle_plan.md}, \path{report/tc2/plan.md}, \path{report/tc3/plan.md}, \path{report/tc4/plan.md}.\par}
+
+\subsection{Package 12: Audit and review}
+\textbf{Role.} Lead (Shruthi); no support author. This package checks the integrity of the results and corrects claims that the evidence does not support.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Leak identification: the earlier observation depended on unmeasured outcomes. The earlier DQN gains (for example +0.010 recall) were withdrawn and are not combined with the corrected results.
+  \item Corrections: the hindsight ``oracle'' is a privileged myopic reference, not an upper bound; the earlier feature comparison used different gene sets; a two-readout selection branch reversed rankings at zero diversity and all 30 fixed rules were re-run; the clock-only and myopic ablations differ in 1 of 25{,}000 decisions, not 0.
+  \item Review rounds: each stage was handed off with an evidence record (base commit, diff hash and SHA-256 of each deliverable) and accepted only after review.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item The corrected cycle (TC1--TC4) on which every number of the final report rests.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{tests/test_tc1.py} (\texttt{test\_negative\_control\_schema1\_leaks}), \path{report/tc1/decision_log.md}, \path{report/tc2/decision_log.md}.\par}
+
+\subsection{Package 14: Writing}
+\textbf{Role.} Lead (Shruthi); support: Dhanush. This package presents the work: the final report, its figures and a companion study guide.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Final report: a 13-page two-column LaTeX paper organised by research question, with every figure and table placed next to its first citation and every number traced to an accepted result table.
+  \item Figures: result plots drawn with matplotlib from the saved run logs; a column-width redraw of the TC1 assessment; schematic figures whose labels and wiring were checked and corrected against the code.
+  \item Companion guide: an interactive explanation of each section in Simplified Technical English, with term tables and worked examples.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item The submitted report and its reproducible figures.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{report/final_report.tex}, \path{scripts/report_figures.py}, \path{scripts/fix_ai_figures.py}, \path{report/companion/companion_guide.html}.\par}
+
+\subsection{Package 15: Video}
+\textbf{Role.} Lead (Shruthi); no support author. This package produces the 5-minute project video required by the course.
+
+\textbf{Status.} In progress: the video is not yet recorded.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Content: problem, POMDP formulation, simulator and predictor, methods, main results with error bars, and conclusions.
+  \item An outline exists in the repository.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{report/video_outline.md}.\par}
+
+\section{Packages supported by Shruthi}
+\label{sec:sup}
+
+\subsection{Package 1: Problem framing}
+\textbf{Role.} Support (Shruthi); lead: Dhanush. This package defines the problem, the research question and the place of the project in the literature.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item The budgeted screen is a finite-horizon, partially observed Markov decision process (POMDP). One episode is one campaign: a pool of 3{,}000 genes, one common random batch of 32 genes, then 10 chosen batches of 32. The budget is 352 assays.
+  \item The action is one of 8 batch-acquisition rules, not one gene. A per-gene action space has $\binom{3000}{32}$ batches, which the available data cannot support.
+  \item The reward is the number of new hits in a batch divided by the hits in the pool ($\gamma = 1$). The return is the recall of the 320 chosen assays.
+  \item The research question is narrow: does a controller that changes the rule in response to the campaign state find more hits than the strongest fixed rule? This framing follows the open problem that GeneDisco names (long-horizon acquisition).
+  \item Four stage questions (TC1--TC4) divide the work: predictor and DQN; policy gradient from a cloned schedule; history and gene-level input; further course methods.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item The project proposal and the literature survey (submitted earlier in the course).
+  \item Sections 1--3 of the final report: introduction, related work and problem formulation.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{project-proposal/proposal.tex}, \path{literature-survey/survey.tex}; \path{report/final_report.tex} (Sections 1--3).\par}
+
+\subsection{Package 9: History and gene-level input (TC3)}
+\textbf{Role.} Support (Shruthi); lead: Dhanush. This package tests whether the 32-number summary discards information that a richer actor could use.
+
+\textbf{Technical content.}
+\begin{itemize}
+  \item Three arms, each initialised from an exact clone of the schedule: C1 MLP on the summary (6{,}792 actor parameters); C2 GRU(64) over the summary and the previous action (32{,}456); C3 adds a permutation-invariant set encoder over the measured genes and the 256 current proposals (61{,}000).
+  \item Set encoder: a shared token MLP $24 \to 32 \to 32$, masked mean and max over measured tokens, mean per rule and max over proposals, then Linear $352 \to 64$. The 64-d embedding joins the summary and the previous action before Linear $105 \to 64$, LayerNorm and the GRU.
+  \item Learnability probe on training genes: 140 base campaigns $\times$ decision rounds $\{1, 3, 6\}$ $\times$ 8 actions (3{,}360 replays). A ridge probe predicts the value of each action from features at the decision point.
+\end{itemize}
+\textbf{Outcome.}
+\begin{itemize}
+  \item Co-primary contrasts (500 \iltwo{} test campaigns): C2 $-$ C1 = $-0.70$ [$-1.36$, $-0.04$] (history did not help) and C3 $-$ C2 = $-0.69$ [$-1.58$, 0.18] (inconclusive). All three C3 seeds converged to the greedy rule.
+  \item Probe: +0.52 [0.04, 1.00] hits from the summary and +0.32 [$-0.10$, 0.76] from history, against +6.37 [5.63, 7.14] for a privileged choice. Most of the spread between rules depends on unobservable outcomes.
+\end{itemize}
+{\raggedright\textbf{Artifacts.} \path{l2s/torchsim/hist.py}, \path{l2s/run_tc3.py}, \path{scripts/tc3_learnability.py}, \path{scripts/tc3_analysis.py}, \path{report/tc3/plan.md}, \path{tests/test_tc3.py}.\par}
+
+\section{Verification}
+All code of the project is checked by a test suite of 118 tests, including the non-interference tests of the information boundary and exact-equivalence tests between learners (GAE with $\lambda = 0$ equals one-step A2C; PPO with one epoch equals GAE). Each stage was reviewed against its frozen plan before its results were accepted.
+
+\end{document}

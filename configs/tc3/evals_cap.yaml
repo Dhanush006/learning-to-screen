@@ -1,0 +1,5 @@
+# TC3 Stage B evaluation-only extension (Dhanush's authorisation, 2026-11-18, after job 20590254 hit the 7,200 s cap).
+# Read ONLY by scripts/tc3_launch.py (GPU-session admission). The commands themselves keep configs/tc3/hist.yaml.
+# Same ledger; campaign cap unchanged (40,000); GPU cap raised by 1,200 s (7,200 -> 8,400) for the five missing
+# test evaluations in configs/jobs/tc3/stageB_evals.txt. No training or replay is run under this extension.
+tc3: {ledger: results/tc3/ledger.csv, cap_campaigns: 40000, cap_gpu_seconds: 8400}

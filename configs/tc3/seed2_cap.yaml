@@ -1,0 +1,6 @@
+# TC3 Stage B gru_rich seed 2 extension (fourth submission; Dhanush's authorisation, 2026-11-18).
+# Read ONLY by scripts/tc3_launch.py (GPU-session admission). Same ledger. GPU cap 8,800 = 7,552 s already charged plus
+# about 1,250 s for one training run and one test evaluation. The campaign cap for the training command is raised to
+# 44,000 (40,000 + one 4,000-campaign run) with --set tc3.cap_campaigns=44000 on that line of
+# configs/jobs/tc3/stageB_seed2.txt; configs/tc3/hist.yaml itself is unchanged.
+tc3: {ledger: results/tc3/ledger.csv, cap_campaigns: 44000, cap_gpu_seconds: 8800}

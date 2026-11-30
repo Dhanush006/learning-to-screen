@@ -1,0 +1,5 @@
+# TC3 Stage B gru_rich seed 2 (fourth submission; Dhanush's authorisation, 2026-11-18). Lines 14 and 36 of the frozen
+# configs/jobs/tc3/stageB.txt, unchanged except for the campaign-cap override on the training line (40,000 -> 44,000).
+# Runs ONLY through: sbatch --time=00:30:00 --export=ALL,JOBLIST=configs/jobs/tc3/stageB_seed2.txt,LAUNCH_CONFIG=configs/tc3/seed2_cap.yaml,ALLOC_S=1500 slurm/tc3_stageB.slurm
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method pg --seed 2 --set tc3.condition=gru_rich --set tc3.cap_campaigns=44000 --out results/tc3/train/gru_rich/seed2 --device cuda
+python -m l2s.run_tc3 --config configs/tc3/hist.yaml --method eval --policy ckpt --policy_from results/tc3/train/gru_rich/seed2 --set eval.mode=test --out results/tc3/final/gru_rich/seed2 --device cuda

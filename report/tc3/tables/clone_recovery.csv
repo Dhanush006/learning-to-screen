@@ -1,0 +1,4 @@
+condition,agreement_all,identical_genes,max_return_diff,actor,critic
+ff_summary,1.0,True,5.960464477539063e-08,6792,6337
+gru_summary,1.0,True,5.960464477539063e-08,32456,32001
+gru_rich,1.0,True,5.960464477539063e-08,61000,60545

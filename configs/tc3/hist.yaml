@@ -1,0 +1,16 @@
+# TC3 history feasibility (schema tc3-v1). Frozen in report/tc3/plan.md before any TC3 outcome; Stage B values per
+# plan section 10 (R005 amendments). Environment, actions, observation statistics and schedule copied from configs/tc2/pg.yaml.
+include: configs/tc1/common.yaml
+method: tc3
+env: {actions: [0, 1, 2, 3, 4, 5, 6, 8], readout: il2}
+data: {obs_stats_fixed: data/cache/obs_stats_torch_245ed29ded9e_il2.npz}
+schedule: {early: 0, switch: 2, late: 3}
+tc3: {schema: tc3-v1, condition: gru_rich, n_proj: 16, corpus: 200, clone_eps: 0.1, clone_epochs: 400,
+      clone_lr: 1.0e-3,                       # clone/critic fitting rate (separate from the A2C rate below)
+      recovery_pools: 50, clone_dir: results/tc3/clone, preproc: results/tc3/clone/preproc.pt,
+      diag_base: 140,                         # learnability diagnostic base campaigns (24 replays each)
+      ledger: results/tc3/ledger.csv, cap_campaigns: 40000, cap_gpu_seconds: 7200}
+# A2C lr 3e-4 = the rate TC2's pilot selected for its main matrix; identical for all three arms
+agent: {algo: a2c, lr: 3.0e-4, gamma: 1.0, init: clone, ent_coef: 0.01, clip: 1.0, reward_scale: 100.0, n_envs: 16}
+train: {episodes: 4000}
+eval: {mode: val, n_val_pools: 100, n_test_pools: 500, batch: 100}

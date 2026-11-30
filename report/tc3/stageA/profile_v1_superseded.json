@@ -1,0 +1,134 @@
+{
+  "threads": 4,
+  "build_seconds": 4.830143125000177,
+  "readout": "il2",
+  "s_y": 0.2172214239835739,
+  "n_train_genes": 6900,
+  "clone": {
+    "corpus_campaigns": 64,
+    "corpus_seconds": 11.151539041020442,
+    "conditions": {
+      "ff_summary": {
+        "agreement_by_round": [
+          1.0,
+          0.9375,
+          0.9375,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "agreement_all": 0.987500011920929,
+        "identical_genes": false,
+        "max_return_diff": 0.013333350419998169,
+        "campaigns": 32,
+        "bc_final_loss": 0.4775334298610687,
+        "value_final_mse": 15.171618461608887,
+        "fit_seconds": 0.32148399998550303,
+        "recovery_seconds": 5.6972955420205835,
+        "actor": 6792,
+        "critic": 6337
+      },
+      "gru_summary": {
+        "agreement_by_round": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "agreement_all": 1.0,
+        "identical_genes": true,
+        "max_return_diff": 2.9802322387695312e-08,
+        "campaigns": 32,
+        "bc_final_loss": 0.46720361709594727,
+        "value_final_mse": 4.7458600997924805,
+        "fit_seconds": 1.524612375011202,
+        "recovery_seconds": 5.593749833991751,
+        "actor": 32328,
+        "critic": 31873
+      },
+      "gru_rich": {
+        "agreement_by_round": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "agreement_all": 1.0,
+        "identical_genes": true,
+        "max_return_diff": 2.9802322387695312e-08,
+        "campaigns": 32,
+        "bc_final_loss": 0.4670723080635071,
+        "value_final_mse": 72.10794067382812,
+        "fit_seconds": 58.27990999998292,
+        "recovery_seconds": 5.420702333009103,
+        "actor": 60872,
+        "critic": 60417
+      }
+    }
+  },
+  "train": {
+    "ff_summary": {
+      "campaigns": 32,
+      "updates": 2,
+      "seconds": 5.6279300000169314,
+      "seconds_per_campaign": 0.1758728125005291,
+      "rollout_plus_update_seconds": [
+        2.8097598329768516,
+        2.8180992499983404
+      ],
+      "finite": true,
+      "actor": 6792,
+      "critic": 6337
+    },
+    "gru_summary": {
+      "campaigns": 32,
+      "updates": 2,
+      "seconds": 5.346006625011796,
+      "seconds_per_campaign": 0.16706270703161863,
+      "rollout_plus_update_seconds": [
+        2.643565334001323,
+        2.702365750010358
+      ],
+      "finite": true,
+      "actor": 32328,
+      "critic": 31873
+    },
+    "gru_rich": {
+      "campaigns": 32,
+      "updates": 2,
+      "seconds": 5.4880222909851,
+      "seconds_per_campaign": 0.17150069659328437,
+      "rollout_plus_update_seconds": [
+        2.7820126669830643,
+        2.70582912498503
+      ],
+      "finite": true,
+      "actor": 60872,
+      "critic": 60417
+    }
+  },
+  "campaign_counts": {
+    "corpus": 64,
+    "recovery_validation": 96,
+    "a2c_training": 96,
+    "real_total": 256
+  },
+  "peak_rss_gb": 2.042544128,
+  "total_seconds": 109.91259295798955
+}

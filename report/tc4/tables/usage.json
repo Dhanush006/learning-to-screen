@@ -1,0 +1,38 @@
+{
+  "missing_main_runs": {
+    "a2c_onestep": [],
+    "a2c_gae": [],
+    "ppo": [],
+    "cma_schedule": []
+  },
+  "pilot": {
+    "runs": 8,
+    "train_campaigns": 8064.0,
+    "eval_campaigns": 800.0,
+    "train_time_s": 211.93325372040272,
+    "eval_time_s": 8.413570299744606,
+    "env_build_s": 11.572503367438912,
+    "env_builds": 1
+  },
+  "main": {
+    "runs": 13,
+    "train_campaigns": 362400.0,
+    "eval_campaigns": 7800.0,
+    "train_time_s": 3685.574116991833,
+    "eval_time_s": 78.96097115799785,
+    "env_build_s": 1.2028773184865713,
+    "env_builds": 1
+  },
+  "combined": {
+    "runs": 21,
+    "train_campaigns": 370464.0,
+    "eval_campaigns": 8600.0,
+    "train_time_s": 3897.5073707122356,
+    "eval_time_s": 87.37454145774245,
+    "env_build_s": 12.775380685925484,
+    "env_builds": 2
+  },
+  "unfinished_runs_unmeasured": [],
+  "interrupted_attempts_unmeasured": [],
+  "note": "completed-run timings from summary.json (train_time_s, eval_time_s); env_build_s counts each simulator build once (deduplicated by env_build_id); Slurm elapsed time from sacct is reported separately; unfinished runs and interrupted attempts consumed unmeasured GPU time"
+}
