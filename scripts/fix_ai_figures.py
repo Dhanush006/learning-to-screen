@@ -129,4 +129,17 @@ arrow(dr, [(1285, 375), (1285, 325)])                                           
 arrow(dr, [(1460, 295), (1571, 295), (1571, 785), (1718, 785)])                 # embedding -> concat (right)
 dr.text(s(1578, 752), "64", font=f_small, fill=(40, 40, 40))
 im.save(D / "fig9_tc3_arch.png")
+
+# ---- Problem statement and one-round RL loop (report Figure 1, deck slides 2-3) ----------------------------------
+# fig0_problem: every label matches the prompt; saved as PNG unchanged.
+Image.open(D / "fig0_problem.jpg").convert("RGB").save(D / "fig0_problem.png")
+# fig0b_rl_round: the model drew a 9th, blank rule card (there are 8 rules) and a 40-well plate labelled "assay 32
+# genes". Remove the blank card and the plate's bottom row, leaving 4 x 8 = 32 wells. Preview coordinates x K.
+K2 = 2752 / 2576
+im = Image.open(D / "fig0b_rl_round.jpg").convert("RGB")
+dr = ImageDraw.Draw(im)
+sk = lambda *v: tuple(int(round(a * K2)) for a in v)
+dr.rectangle(sk(1820, 566, 2056, 644), fill=im.getpixel(sk(2300, 620)))       # blank 9th card
+dr.rectangle(sk(1378, 1213, 1782, 1264), fill=im.getpixel(sk(1385, 1250)))    # bottom row of wells
+im.save(D / "fig0b_rl_round.png")
 print("ok")

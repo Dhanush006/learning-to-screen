@@ -77,13 +77,22 @@ from the learned controller.
 \end{abstract}
 
 % =====================================================================================================
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.70\textwidth]{figures/ai/fig0_problem.png}
+  \caption{The problem in one picture. Left: a campaign pool of 3{,}000 genes holds about 150 hits that are unknown in
+  advance, and the budget covers 352 assays. Right: after one random round, the lab must choose the next 32 genes in
+  each of 10 rounds, either with a fixed rule or with an RL policy that adapts to what it has measured.}
+  \label{fig:problem}
+\end{figure*}
+
 \section{Introduction}
 
 A \textbf{CRISPR screen} switches off one gene per cell population and measures a \textbf{readout}, for example the
 amount of interleukin-2 (\iltwo) that a T cell secretes. A \textbf{hit} is a gene whose knockout changes the readout
 strongly. When each assay is expensive, a laboratory cannot test the full library. It tests genes in rounds, and it
 chooses each batch from the results so far. This choice is a sequential decision under a fixed budget, which is the
-setting of reinforcement learning (RL) [16].
+setting of reinforcement learning (RL) [16]. Figure~\ref{fig:problem}\firstref{fig:problem} pictures the problem and the question we ask.
 
 Standard acquisition rules already adapt in one sense: they refit a predictive model after every batch and rank the
 untested genes by a fixed score. GeneDisco [1] found that no single rule wins on every screen, and it named
@@ -228,6 +237,23 @@ the NumPy reference on average (37.49 against 37.46 hits on 100 pools). Float32 
 trajectories, so the two backends are never paired in a contrast.
 
 % =====================================================================================================
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/ai/fig4_tc2_pipeline.png}
+  \caption{TC2 pipeline. (a) Behaviour cloning of the schedule. (b) A2C fine-tuning with the full observation. (c) The
+  three ablations: scratch start, clock-only input and $\gamma = 0$.}
+  \label{fig:tc2pipe}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/ai/fig9_tc3_arch.png}
+  \caption{TC3 actor architectures. C1: MLP on the 32-d summary. C2: GRU over the summary and the previous action. C3:
+  C2 inputs plus a 64-d set embedding of the measured genes and the current proposals. Actor and critic are separate
+  networks with the same inputs (\code{l2s/torchsim/hist.py}).}
+  \label{fig:tc3arms}
+\end{figure*}
+
 \section{Controllers}
 \label{sec:methods}
 
@@ -269,10 +295,10 @@ with a learned baseline.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/ai/fig4_tc2_pipeline.png}
-  \caption{TC2 pipeline. (a) Behaviour cloning of the schedule. (b) A2C fine-tuning with the full observation. (c) The
-  three ablations: scratch start, clock-only input and $\gamma = 0$.}
-  \label{fig:tc2pipe}
+  \includegraphics[width=0.62\textwidth]{figures/ai/fig3_protocol.png}
+  \caption{Experimental protocol. (a) Gene split and the two reserved screens. (b) Paired evaluation on shared test
+  pools. (c) The crossed bootstrap and the $\pm2$-hit equivalence margin.}
+  \label{fig:protocol}
 \end{figure*}
 
 \paragraph{Initialisation by behaviour cloning.} A policy that starts from a uniform distribution wastes most of its
@@ -283,29 +309,12 @@ validation campaigns, with identical genes and returns). The other 30 inputs sta
 so RL fine-tuning can learn to use them. The critic is pre-fitted to the returns of the schedule. Figure~\ref{fig:tc2pipe}\firstref{fig:tc2pipe}
 shows the clone, the fine-tuning step and the three ablations.
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/ai/fig9_tc3_arch.png}
-  \caption{TC3 actor architectures. C1: MLP on the 32-d summary. C2: GRU over the summary and the previous action. C3:
-  C2 inputs plus a 64-d set embedding of the measured genes and the current proposals. Actor and critic are separate
-  networks with the same inputs (\code{l2s/torchsim/hist.py}).}
-  \label{fig:tc3arms}
-\end{figure*}
-
 \subsection{History and gene-level inputs}
 The 32-number summary may discard useful information. Two architectures relax it. \textbf{C2} feeds the summary and
 the previous action to a GRU [25] (64 units) over the rounds of the campaign. \textbf{C3} adds a permutation-invariant
 set encoder [26] over the measured genes and the 256 current proposals; its 64-d embedding is concatenated with the
 summary and the previous action before the GRU. \textbf{C1} is the feed-forward summary policy of A2C.
 Figure~\ref{fig:tc3arms}\firstref{fig:tc3arms} shows the three architectures.
-
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.62\textwidth]{figures/ai/fig3_protocol.png}
-  \caption{Experimental protocol. (a) Gene split and the two reserved screens. (b) Paired evaluation on shared test
-  pools. (c) The crossed bootstrap and the $\pm2$-hit equivalence margin.}
-  \label{fig:protocol}
-\end{figure*}
 
 \begin{table*}[t]
   \centering\small
@@ -378,46 +387,6 @@ Figure~\ref{fig:protocol}\firstref{fig:protocol} shows the split, the pairing an
 batch 64, the $\epsilon$ schedule, entropy coefficient 0.01, gradient clip 1.0, reward scale 100, and 16 campaigns
 per update. The complete record is in \code{report/hparams.md} and the stage decision logs.
 
-\begin{table*}[tb]
-  \centering\small
-  \begin{tabularx}{\textwidth}{@{}Lllll@{}}
-    \toprule
-    Hits vs schedule (95\% CI) & \iltwo{} test & \ifng{} test & tau (reserved) & SARS-CoV-2 (reserved) \\
-    \midrule
-    Schedule (hits per campaign) & 36.18 & 24.43 & 19.91 & 17.91 \\
-    DQN full state, 3 seeds & +0.39 \ci{-1.08}{1.80} & $-0.04$ \ci{-0.89}{0.87} & $-1.22$ \ci{-3.60}{0.54} & $-0.81$ \ci{-1.95}{0.33} \\
-    DQN myopic, 3 seeds & $-0.28$ \ci{-1.71}{1.21} & --- & +0.31 \ci{-0.44}{1.06} & $-0.06$ \ci{-0.71}{0.59} \\
-    DQN round-only, 3 seeds & $-1.59$ \ci{-3.19}{-0.02} & --- & +0.49 \ci{-0.31}{1.23} & +0.16 \ci{-0.55}{0.86} \\
-    Best rule chosen on validation & $-0.93$ \ci{-2.64}{0.72} & $-0.40$ \ci{-1.47}{0.65} & +0.43 \ci{-0.37}{1.20} & +0.11 \ci{-0.64}{0.80} \\
-    UCB $\beta=1$ & $-1.15$ \ci{-2.78}{0.46} & +0.03 \ci{-1.09}{1.12} & +0.85 \ci{0.09}{1.60} & +0.26 \ci{-0.49}{0.98} \\
-    Thompson rule bandit (proxy feedback) & $-2.09$ \ci{-3.66}{-0.56} & $-0.20$ \ci{-1.15}{0.75} & --- & --- \\
-    Random & $-19.91$ & $-8.20$ & $-4.09$ & $-2.34$ \\
-    \bottomrule
-  \end{tabularx}
-  \caption{TC1 frozen assessment: hits per campaign relative to the schedule (200 test pools per readout; reserved screens
-  use the \iltwo{} choices unchanged).}
-  \label{tab:final}
-\end{table*}
-
-\begin{table*}[tb]
-  \centering\small
-  \begin{tabularx}{\textwidth}{@{}Lcccc|Ll@{}}
-    \toprule
-    Method & Incr.\ hits & Total hits & AUC & & Contrast (incremental hits) & Estimate [95\% CI] \\
-    \midrule
-    Schedule ($=$ greedy clone) & 36.77 & 38.32 & 0.126 & & \textbf{Warm full $-$ schedule (primary)} & \textbf{+0.37} \ci{-0.40}{1.11} \\
-    Warm full, $\gamma=1$ (primary) & 37.14 & 38.69 & 0.135 & & Warm full $-$ scratch full (initialisation) & +1.45 \ci{0.63}{2.24} \\
-    Scratch full & 35.69 & 37.23 & 0.130 & & Warm full $-$ warm clock-only (feedback) & +1.24 \ci{0.53}{1.97} \\
-    Warm clock-only & 35.89 & 37.44 & 0.130 & & Warm full $-$ warm myopic (delayed return) & +1.24 \ci{0.52}{1.97} \\
-    Warm myopic, $\gamma=0$ & 35.90 & 37.45 & 0.130 & & Warm full $-$ random & +20.95 \ci{20.14}{21.72} \\
-    Random & 16.19 & 17.74 & 0.064 & & & \\
-    \bottomrule
-  \end{tabularx}
-  \caption{TC2 on 500 \iltwo{} test campaigns. Incremental hits exclude the common initial batch; total hits include it.
-  AUC is the area under the recall-versus-assays curve. Contrasts other than the primary are exploratory.}
-  \label{tab:tc2}
-\end{table*}
-
 \paragraph{Evaluation and statistics.} All methods run on the same test pools: 200 per readout in TC1 and 500 \iltwo{}
 pools in TC2--TC4. Per-round randomness is seeded by (pool, round), so two methods on the same pool share the initial
 batch and the bootstrap draws. The effect size is the mean difference in hits per campaign. Its 95\% confidence
@@ -464,6 +433,46 @@ screen.
   \caption{Extra hits per campaign of the hybrid predictor over ridge, with the acquisition rule held fixed (TC1, 95\% CI).}
   \label{tab:predictor}
 \end{table}
+
+\begin{table*}[tb]
+  \centering\small
+  \begin{tabularx}{\textwidth}{@{}Lllll@{}}
+    \toprule
+    Hits vs schedule (95\% CI) & \iltwo{} test & \ifng{} test & tau (reserved) & SARS-CoV-2 (reserved) \\
+    \midrule
+    Schedule (hits per campaign) & 36.18 & 24.43 & 19.91 & 17.91 \\
+    DQN full state, 3 seeds & +0.39 \ci{-1.08}{1.80} & $-0.04$ \ci{-0.89}{0.87} & $-1.22$ \ci{-3.60}{0.54} & $-0.81$ \ci{-1.95}{0.33} \\
+    DQN myopic, 3 seeds & $-0.28$ \ci{-1.71}{1.21} & --- & +0.31 \ci{-0.44}{1.06} & $-0.06$ \ci{-0.71}{0.59} \\
+    DQN round-only, 3 seeds & $-1.59$ \ci{-3.19}{-0.02} & --- & +0.49 \ci{-0.31}{1.23} & +0.16 \ci{-0.55}{0.86} \\
+    Best rule chosen on validation & $-0.93$ \ci{-2.64}{0.72} & $-0.40$ \ci{-1.47}{0.65} & +0.43 \ci{-0.37}{1.20} & +0.11 \ci{-0.64}{0.80} \\
+    UCB $\beta=1$ & $-1.15$ \ci{-2.78}{0.46} & +0.03 \ci{-1.09}{1.12} & +0.85 \ci{0.09}{1.60} & +0.26 \ci{-0.49}{0.98} \\
+    Thompson rule bandit (proxy feedback) & $-2.09$ \ci{-3.66}{-0.56} & $-0.20$ \ci{-1.15}{0.75} & --- & --- \\
+    Random & $-19.91$ & $-8.20$ & $-4.09$ & $-2.34$ \\
+    \bottomrule
+  \end{tabularx}
+  \caption{TC1 frozen assessment: hits per campaign relative to the schedule (200 test pools per readout; reserved screens
+  use the \iltwo{} choices unchanged).}
+  \label{tab:final}
+\end{table*}
+
+\begin{table*}[tb]
+  \centering\small
+  \begin{tabularx}{\textwidth}{@{}Lcccc|Ll@{}}
+    \toprule
+    Method & Incr.\ hits & Total hits & AUC & & Contrast (incremental hits) & Estimate [95\% CI] \\
+    \midrule
+    Schedule ($=$ greedy clone) & 36.77 & 38.32 & 0.126 & & \textbf{Warm full $-$ schedule (primary)} & \textbf{+0.37} \ci{-0.40}{1.11} \\
+    Warm full, $\gamma=1$ (primary) & 37.14 & 38.69 & 0.135 & & Warm full $-$ scratch full (initialisation) & +1.45 \ci{0.63}{2.24} \\
+    Scratch full & 35.69 & 37.23 & 0.130 & & Warm full $-$ warm clock-only (feedback) & +1.24 \ci{0.53}{1.97} \\
+    Warm clock-only & 35.89 & 37.44 & 0.130 & & Warm full $-$ warm myopic (delayed return) & +1.24 \ci{0.52}{1.97} \\
+    Warm myopic, $\gamma=0$ & 35.90 & 37.45 & 0.130 & & Warm full $-$ random & +20.95 \ci{20.14}{21.72} \\
+    Random & 16.19 & 17.74 & 0.064 & & & \\
+    \bottomrule
+  \end{tabularx}
+  \caption{TC2 on 500 \iltwo{} test campaigns. Incremental hits exclude the common initial batch; total hits include it.
+  AUC is the area under the recall-versus-assays curve. Contrasts other than the primary are exploratory.}
+  \label{tab:tc2}
+\end{table*}
 
 \subsection{Value-based control (TC1)}
 
@@ -522,13 +531,6 @@ schedule 4.76, and the curves meet again by the last batch. Appendix~\ref{app:tc
 The schedule was tuned for final yield, not for early discovery, and this result is unadjusted. It means earlier
 availability of hits, not fewer assays.
 
-\subsection{History and gene-level input (TC3)}
-
-All three arms start from a clone that reproduced the schedule exactly on 50 validation campaigns (greedy agreement
-1.0; maximum return difference $6\times10^{-8}$). Each arm trained for 4{,}000 campaigns with 3 seeds
-(Table~\ref{tab:tc3}\firstref{tab:tc3}; architectures in Figure~\ref{fig:tc3arms}). A separate validation search over 12 simple schedules selected the
-original schedule again.
-
 \begin{table}[!htb]
   \centering\small
   \begin{tabularx}{\columnwidth}{@{}Lll@{}}
@@ -545,6 +547,23 @@ original schedule again.
   \label{tab:tc3}
 \end{table}
 
+\begin{figure*}[tb]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_learning_curves.pdf}
+  \caption{Learning curves on training campaigns (\iltwo{}). Lines are means over seeds (3 per variant; 5 in TC2) and
+  bands span the minimum and maximum seed; returns are smoothed over 200 episodes (DQN) or 25 updates of 16 campaigns.
+  (a)--(d) Training return in hits per campaign; (e) CMA-ES fitness per generation; (f) policy entropy of the TC4
+  learners.}
+  \label{fig:curves}
+\end{figure*}
+
+\subsection{History and gene-level input (TC3)}
+
+All three arms start from a clone that reproduced the schedule exactly on 50 validation campaigns (greedy agreement
+1.0; maximum return difference $6\times10^{-8}$). Each arm trained for 4{,}000 campaigns with 3 seeds
+(Table~\ref{tab:tc3}\firstref{tab:tc3}; architectures in Figure~\ref{fig:tc3arms}). A separate validation search over 12 simple schedules selected the
+original schedule again.
+
 History did not help: C2 $-$ C1 is negative and inside the margin. Richer input is inconclusive in sign. All three C3
 seeds converged to the same greedy policy (UCB $\beta = 1$ in every round), which is the clock-only policy of TC2, with
 the same score of 35.89. C2 kept the early exploration, but its seeds settled on three different late rules. C1
@@ -558,22 +577,32 @@ best fixed action per round was +0.52 \ci{0.04}{1.00} from the summary and +0.32
 +6.37 \ci{5.63}{7.14} for a privileged choice that sees all branch outcomes. Most of the spread between actions
 depends on outcomes that the policy cannot observe.
 
-\begin{figure*}[tb]
-  \centering
-  \includegraphics[width=\textwidth]{figures/fig_learning_curves.pdf}
-  \caption{Learning curves on training campaigns (\iltwo{}). Lines are means over seeds (3 per variant; 5 in TC2) and
-  bands span the minimum and maximum seed; returns are smoothed over 200 episodes (DQN) or 25 updates of 16 campaigns.
-  (a)--(d) Training return in hits per campaign; (e) CMA-ES fitness per generation; (f) policy entropy of the TC4
-  learners.}
-  \label{fig:curves}
-\end{figure*}
-
 \subsection{$\lambda$-returns, PPO and CMA-ES (TC4)}
 \label{sec:res-ext}
 
 All learners started from the TC2 clone with the TC2 settings, and each arm ran 3 new seeds (all contrasts in Figure~\ref{fig:landscape}; full table in Appendix~\ref{app:tc4}). All seven final-hit intervals lie inside $\pm2$ hits, and none shows a gain over the schedule or
 one-step A2C. A0 replicates TC2 with new seeds: +0.53 hits against +0.37, and +0.0094 AUC against +0.0090. On AUC (Appendix~\ref{app:tc4}, Table~\ref{tab:tc4}),
 $\lambda > 0$ and PPO found hits \emph{later} than one-step A2C.
+
+\begin{table}[!htb]
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\columnwidth}{@{}P{2.3cm}P{3.1cm}L@{}}
+    \toprule
+    Finding & Evidence & Status \\
+    \midrule
+    1.\ Guided selection vs random & schedule +20.6 \ci{19.8}{21.4} \iltwo{} test hits  & supported (bandit strategy) \\
+    2.\ Predictor (hybrid vs ridge, same rule) & +2.2 to +3.2 \iltwo{} test hits; +0.8 to +1.3 on tau & supported \\
+    3.\ Imitation of the schedule & clone $=$ schedule in all rounds; identical genes & supported \\
+    4.\ RL over the schedule (primary) & A2C +0.37 \ci{-0.40}{1.11}; DQN +0.39 \ci{-1.08}{1.80} & not shown; $\ge2$-hit gain excluded \\
+    4a.\ Feedback and delayed return & clock-only and myopic A2C $\approx$ 0.9 below the schedule & both collapse to the greedy rule \\
+    4b.\ History, richer input (TC3) & $-0.70$ \ci{-1.36}{-0.04}; $-0.69$ \ci{-1.58}{0.18} & no gain; all inside $\pm2$ \\
+    4c.\ GAE, PPO, CMA-ES (TC4) & $-0.39$, $-0.60$ vs A0; $-0.19$ vs schedule & no gain; all inside $\pm2$ \\
+    5.\ Earlier discovery (secondary) & AUC +0.0090 \ci{0.0060}{0.0120}, replicated +0.0094 & secondary, unadjusted \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Summary of findings (\iltwo{} test campaigns unless stated).}
+  \label{tab:findings}
+\end{table}
 
 \begin{figure*}[tb]
   \centering
@@ -656,26 +685,6 @@ the full scenario. These are offline replay results with hypothetical prices, no
 % =====================================================================================================
 \section{Discussion}
 \label{sec:discussion}
-
-\begin{table*}[tb]
-  \centering\small
-  \begin{tabularx}{\textwidth}{@{}P{5.2cm}P{6.6cm}L@{}}
-    \toprule
-    Finding & Evidence & Status \\
-    \midrule
-    1.\ Guided selection vs random & schedule +20.6 \ci{19.8}{21.4} \iltwo{} test hits (Tab.~\ref{tab:tc2}) & supported (bandit strategy) \\
-    2.\ Predictor (hybrid vs ridge, same rule) & +2.2 to +3.2 \iltwo{} test hits; +0.8 to +1.3 on tau (Tab.~\ref{tab:predictor}) & supported \\
-    3.\ Imitation of the schedule & clone $=$ schedule in all rounds; identical genes & supported \\
-    4.\ RL over the schedule (primary) & A2C +0.37 \ci{-0.40}{1.11}; DQN +0.39 \ci{-1.08}{1.80} & not shown; $\ge2$-hit gain excluded \\
-    4a.\ Feedback and delayed return & clock-only and myopic A2C $\approx$ 0.9 below the schedule & both collapse to the greedy rule \\
-    4b.\ History, richer input (TC3) & $-0.70$ \ci{-1.36}{-0.04}; $-0.69$ \ci{-1.58}{0.18} & no gain; all inside $\pm2$ \\
-    4c.\ GAE, PPO, CMA-ES (TC4) & $-0.39$, $-0.60$ vs A0; $-0.19$ vs schedule & no gain; all inside $\pm2$ \\
-    5.\ Earlier discovery (secondary) & AUC +0.0090 \ci{0.0060}{0.0120}, replicated +0.0094 (Fig.~\ref{fig:curve}) & secondary, unadjusted \\
-    \bottomrule
-  \end{tabularx}
-  \caption{Summary of findings (\iltwo{} test campaigns unless stated).}
-  \label{tab:findings}
-\end{table*}
 
 \paragraph{Where the gain comes from.} Table~\ref{tab:findings}\firstref{tab:findings} separates three contributions. The large gain over
 random selection comes from the bandit idea of the first lectures: a short phase of uniform exploration, then an
@@ -788,7 +797,7 @@ led its direction, decisions and review, and the author who supported it.
 Libraries: NumPy, pandas, SciPy, scikit-learn, PyTorch, Gymnasium, Stable-Baselines3 [15]
 (early prototypes only), pycma [33] and matplotlib. The GAE and PPO learners are implemented in PyTorch for this project. \textbf{Figures.}
 Result figures are drawn with matplotlib from the saved run logs; Figure~\ref{fig:final} is redrawn at column width
-from \code{report/tc1/results\_final.csv} by \code{scripts/report\_figures.py}. Figures~\ref{fig:formulation}--\ref{fig:protocol}
+from \code{report/tc1/results\_final.csv} by \code{scripts/report\_figures.py}. Figures~\ref{fig:problem}--\ref{fig:protocol}
 are schematics; they contain no data, and their labels were checked against the code. \textbf{Data.} Schmidt et al.\ [2] via
 GeneDisco [1]; Sanchez et al.\ [28]; Zhu et al.\ [29]; STRING Mashup vectors [11]; GenePT embeddings [12] (Zenodo
 10833191, CC BY 4.0).

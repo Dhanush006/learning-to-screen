@@ -25,6 +25,8 @@ ROOT = HERE.parent
 ASSETS = HERE / "assets"
 
 FIGS = {
+    "fig0.png": ROOT / "report/figures/ai/fig0_problem.png",
+    "fig0b.png": ROOT / "report/figures/ai/fig0b_rl_round.png",
     "fig1.png": ROOT / "report/figures/ai/fig1_formulation.png",
     "fig2.png": ROOT / "report/figures/ai/fig2_predictor.png",
     "fig3.png": ROOT / "report/figures/ai/fig3_protocol.png",
@@ -126,15 +128,8 @@ We asked one question: can reinforcement learning make that choice better than t
 S.append(("The setting", "", f"""
 <div class="kicker">The setting</div>
 <h2 class="h2">A lab can test only a small part of the <em>library</em></h2>
-<div class="set-list big-sets">
-  <div class="set"><span class="set-n">3,000</span><div><div class="set-t">genes in each campaign pool</div>
-    <div class="set-d">drawn from the Schmidt et al. CRISPR screens &middot; IL-2 and IFN-&gamma; in primary T cells</div></div></div>
-  <div class="set"><span class="set-n">352</span><div><div class="set-t">assays per campaign</div>
-    <div class="set-d">one random batch of 32, then 10 batches of 32 chosen by the policy</div></div></div>
-  <div class="set"><span class="set-n">~150</span><div><div class="set-t">hits per pool</div>
-    <div class="set-d">the top 5% of the pool by absolute effect (MAGeCK log-fold change)</div></div></div>
-</div>
-<div class="note-strip">We replay real screens offline. Every round, the controller picks the next 32 genes from what has been measured so far; the outcomes arrive only after the whole batch is chosen.</div>
+<div class="fig-wide frame"><img src="assets/fig0.png" alt="The problem: 3,000 candidate genes, about 150 hits unknown in advance, a budget of 352 assays; the question: which 32 genes to test next in each of 11 rounds, by a fixed rule or an RL policy"></div>
+<div class="note-strip">Data: the Schmidt et al. CRISPR screens (IL-2 and IFN-&gamma; in primary T cells), replayed offline. A hit is the top 5% of a pool by absolute effect.</div>
 """,
 """[0:18-0:40]  CORE
 ON SCREEN:  three numbers, then the strip.
@@ -151,7 +146,7 @@ S.append(("Formulation", "cream", """
 <div class="kicker">Formulation</div>
 <h2 class="h2">Each campaign is a partially observed <em>MDP</em></h2>
 <div class="data-split">
-  <div class="data-fig"><img src="assets/fig1.png" alt="Problem formulation: campaign, POMDP, the 8 rules and the information boundary"></div>
+  <div class="data-fig"><img src="assets/fig0b.png" alt="One round as reinforcement learning: observe 32 numbers, act by choosing one of 8 rules, assay 32 genes, reward new hits over 150, repeat for 10 rounds"></div>
   <div class="data-side">
     <div class="ds"><span class="ds-n">S</span><div><b>Hidden state</b><br><span class="ds-x">Every outcome in the pool, including untested genes.</span></div></div>
     <div class="ds"><span class="ds-n">O</span><div><b>32 observed numbers</b><br><span class="ds-x">Clock, proxy hits, model fit, and a summary of each rule&rsquo;s proposal. Measured genes only.</span></div></div>
