@@ -595,6 +595,54 @@ original schedule on validation. The step size fell only from 0.48 to 0.38--0.43
 is a flat fitness landscape: many schedules find almost the same number of hits, and the sampling noise of 128 campaigns
 per generation can decide the ranking (Appendix~\ref{app:tc4}).
 
+\subsection{Comparison across methods}
+\label{sec:res-cmp}
+
+Figure~\ref{fig:landscape}\firstref{fig:landscape} places every variant of the four stages on one scale. Panel (a)
+gives final hits against the schedule; panel (b) adds earlier discovery for the eleven variants that share the same
+500 paired campaigns. Two clusters stand out. The variants that start from the cloned schedule and keep the full
+state and the delayed return (TC2 primary, C1, A0) sit at the top right: about +0.4 to +0.5 final hits and about
++0.009 AUC. The variants that lose the return or the state (clock-only, $\gamma = 0$) and the set-encoder actor all
+converge to UCB in every round and sit together near $-0.9$ hits. Table~\ref{tab:mechanisms}\firstref{tab:mechanisms}
+isolates the property behind each difference.
+
+\begin{figure*}[tb]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_method_landscape.pdf}
+  \caption{All variants on one scale (\iltwo{} test). (a) Final hits per campaign relative to the schedule, 95\% CI,
+  grouped by family and coloured by stage; TC1 uses 200 pools, TC2--TC4 the same 500 pools. (b) Final hits against
+  the change in area under the discovery curve, for the TC2--TC4 variants. The star is the schedule.}
+  \label{fig:landscape}
+\end{figure*}
+
+\begin{table*}[tb]
+  \centering\small
+  \begin{tabularx}{\textwidth}{@{}P{3.0cm}P{4.6cm}L@{}}
+    \toprule
+    Property & Evidence (hits or AUC, 95\% CI) & Why it matters in this environment \\
+    \midrule
+    Explore, then exploit & schedule 38.55 vs best single rule 37.81 (validation); Thompson rule bandit $-2.09$ \ci{-3.66}{-0.56} & The ridge model needs unbiased early data; two random rounds supply it and UCB then exploits it. A bandit over rules learns from noisy proxy hits within one 10-round campaign, too little to identify the best rule. \\
+    Imitation warm start & clone $-$ scratch start $+1.45$ \ci{0.63}{2.24} & With sparse rewards (about 0.01 per step) 4{,}000 campaigns do not suffice to rediscover the two-round warm-up from a uniform policy. Behaviour cloning puts the learner at a strong policy first. \\
+    Delayed return ($\gamma = 1$) & $\gamma = 1$ $-$ $\gamma = 0$ $+1.24$ \ci{0.52}{1.97} & A random round costs hits now and pays back only in later rounds. A myopic learner sees only the cost and turns greedy. \\
+    State for the critic & full state $-$ clock only $+1.24$ \ci{0.53}{1.97}; DQN clock only $-1.59$ \ci{-3.19}{-0.02} & With the clock alone, the next observation is the same for every action, so the TD target cannot credit exploration. \\
+    One-step vs $\lambda$-returns & GAE $-$ one-step $-0.39$ \ci{-1.04}{0.26}; AUC $-0.0058$ \ci{-0.0088}{-0.0030} & The critic is pre-fitted to the schedule's returns, so one-step targets have low variance. $\lambda = 0.8$ adds the noise of later hit counts; entropy rose to 0.65--0.83 and the switch to UCB came later (round 2: 37\% vs 80\%). \\
+    Trust region (PPO) & PPO $-$ one-step $-0.60$ \ci{-1.27}{0.06}; AUC $-0.0085$ \ci{-0.0116}{-0.0056} & Updates stayed small (approximate KL 0.0013--0.0023, clip fraction 1.7--2.4\%), so PPO stayed closest to the clone and switched latest (round 2: 14\%). Near a good initial policy, conservatism costs speed. \\
+    Off-policy value learning & DQN full state $+0.39$ \ci{-1.08}{1.80} & $\epsilon$-greedy from 1.0, no warm start and Q-targets over eight nearly equivalent actions give the widest interval of all learners. \\
+    Capacity and richer input & GRU $-$ MLP $-0.70$ \ci{-1.36}{-0.04}; set encoder $-$ GRU $-0.69$ \ci{-1.58}{0.18} & 5--9 times more parameters with the same 4{,}000 campaigns; the probe found no extra learnable signal in history (+0.32 vs +0.52 hits). All set-encoder seeds turned greedy. \\
+    Derivative-free search & CMA-ES $-$ schedule $-0.19$ \ci{-1.15}{0.72}; seed SD 0.63 & Fitness from 128 noisy campaigns on a flat landscape; the step size shrank only from 0.48 to 0.38--0.43. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Which algorithmic properties helped or hurt here, isolated by matched contrasts (\iltwo{} test unless stated).}
+  \label{tab:mechanisms}
+\end{table*}
+
+\paragraph{A common pattern.} The best learners combine four properties: a warm start at a strong policy, the full
+state, the delayed return, and small low-variance updates (one-step A2C). They keep the schedule's final yield and
+switch to exploitation earlier. Removing the return or the state collapses the policy to the greedy rule; adding
+variance ($\lambda$-returns), conservatism (clipping) or capacity moves it back towards the schedule or below it. No
+variant crosses the $\pm2$-hit margin, consistent with the probe: observable features predict only about 0.5 hits of
+difference between rules (Section~\ref{sec:discussion}).
+
 \subsection{Practical significance}
 
 All methods spend the same 352 assays, so the assay-only cost per expected hit is $352c/\mathbb{E}[H]$, where $c$ is
@@ -634,7 +682,7 @@ optimistic, uncertainty-aware exploitation rule. The predictor adds 2--3 hits by
 controllers start from, or compete with, this strong baseline. They match it in final yield and, for one-step A2C,
 find hits earlier.
 
-\paragraph{Why RL does not add final hits.} Three observations point to the action and observation spaces, not to a
+\paragraph{Why RL does not add final hits.} Three observations, summarised in Figure~\ref{fig:landscape}, point to the action and observation spaces, not to a
 single learner. First, the primary variant of every family tested on the final setup (double DQN, A2C, A2C with GAE,
 PPO and CMA-ES) lies within 0.6 hits of the schedule. Second, the learnability probe found only about 0.5 hits of
 value that observable features can predict, against 6.4 hits for a privileged choice. Most of the difference between

@@ -1,10 +1,10 @@
 # Learning to Screen: video script
 
-Read verbatim. Timings assume 165 words per minute. Slides 1-13 form the video; the appendix scripts are for questions.
+Read verbatim. Timings assume 165 words per minute. Slides 1-14 form the video; the appendix scripts are for questions.
 
-Total spoken length of slides 1-13: 5:02 (830 words).
+Total spoken length of slides 1-14: 5:04 (837 words).
 
-## [0:00 - 0:21]  Slide 1 / 13 · Cover  ·  58 words
+## [0:00 - 0:21]  Slide 1 / 14 · Cover  ·  58 words
 
 Hi, we are Dhanush Dhana Shekar and Shruthi Venkataraman, and this is Learning to Screen.
 
@@ -12,79 +12,85 @@ A lab with a limited budget can test only a few hundred genes out of thousands, 
 
 Can reinforcement learning make that decision better than the strongest fixed rule we could build?
 
-## [0:21 - 0:45]  Slide 2 / 13 · The setting  ·  65 words
+## [0:21 - 0:45]  Slide 2 / 14 · The setting  ·  65 words
 
 A CRISPR screen switches off one gene at a time and measures a readout. We replay two published screens that measure IL-2 and interferon-gamma in primary T cells.
 
 Each campaign draws three thousand genes and has three hundred fifty-two assays: one random batch of thirty-two, then ten chosen batches of thirty-two. About one hundred fifty genes are hits: the top five percent by absolute effect.
 
-## [0:45 - 1:18]  Slide 3 / 13 · Formulation  ·  91 words
+## [0:45 - 1:14]  Slide 3 / 14 · Formulation  ·  81 words
 
 We model a campaign as a finite-horizon, partially observed Markov decision process. The hidden state is every outcome in the pool. The policy observes thirty-two numbers computed only from measured genes.
 
-Picking thirty-two genes out of three thousand is combinatorial, so the action is one of eight batch rules: random, UCB at five exploration levels, k-means, and a neighbourhood rule.
+The action is one of eight batch rules: random, UCB at five exploration levels, k-means, and a neighbourhood rule.
 
 The reward is new hits over one hundred fifty, with gamma equal to one, so the return is recall. A non-interference test checks that no hidden outcome leaks into the observation.
 
-## [1:18 - 1:46]  Slide 4 / 13 · Predictor  ·  78 words
+## [1:14 - 1:40]  Slide 4 / 14 · Predictor  ·  71 words
 
-Every rule ranks genes by a prediction. A bootstrap ensemble of five kernel ridge models, on STRING network and GenePT text embeddings, gives a mean and an uncertainty.
+A bootstrap ensemble of five kernel ridge models, on STRING network and GenePT text embeddings, gives a mean and an uncertainty.
 
 Ridge alone is weak, so we add the honest, out-of-fold error of the sixteen most similar measured genes, shrunk towards zero when those neighbours are few.
 
 With the rule held fixed, this hybrid adds two point two IL-2 hits per campaign, and zero point eight on a held-out tau screen.
 
-## [1:46 - 2:09]  Slide 5 / 13 · Protocol  ·  62 words
+## [1:40 - 1:57]  Slide 5 / 14 · Protocol  ·  47 words
 
 To keep comparisons fair, every hyperparameter and every baseline is chosen on validation campaigns, never on test.
 
-All methods run on the same five hundred test pools with the same random draws, so every difference is paired. Intervals come from a crossed bootstrap over pools and training seeds, and before any pilot we fixed plus or minus two hits as practical equivalence.
+All methods run on the same five hundred paired test pools, intervals come from a crossed bootstrap, and we fixed plus or minus two hits as practical equivalence in advance.
 
-## [2:09 - 2:32]  Slide 6 / 13 · Baseline  ·  64 words
+## [1:57 - 2:20]  Slide 6 / 14 · Baseline  ·  64 words
 
 The strongest fixed baseline came from a search over eighteen schedules: two random rounds, then UCB with beta equal to one. That is explore-then-exploit, from the bandit lectures.
 
 For the same budget, it finds thirty-eight point three hits against seventeen point seven for random: two point one six times the yield, and about half the cost per hit. Every learner has to beat this.
 
-## [2:32 - 2:58]  Slide 7 / 13 · Adapting RL  ·  72 words
+## [2:20 - 2:46]  Slide 7 / 14 · Adapting RL  ·  70 words
 
 We adapted six families from the course. Double DQN learns a Q-value for each rule, with full-state, clock-only and gamma-zero variants to locate any gain.
 
 REINFORCE and A2C learn a policy and a critic; a pilot picked A2C, which we start from a clone of the schedule.
 
-A GRU adds memory, a set encoder adds gene-level input, GAE adds lambda-returns, PPO adds a clipped trust region, and CMA-ES searches schedules without gradients.
+A GRU and a set encoder add memory and gene input; GAE, PPO and CMA-ES add lambda-returns, a trust region and gradient-free search.
 
-## [2:58 - 3:24]  Slide 8 / 13 · Warm start  ·  72 words
+## [2:46 - 3:12]  Slide 8 / 14 · Warm start  ·  72 words
 
 The key adaptation is the warm start. The clone's first layer reads only the clock, so it reproduces the schedule exactly. A2C then fine-tunes it with the full observation. The clone start is worth one point four five hits over starting from scratch.
 
 With only the clock, or with gamma equal to zero, A2C drops the random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later.
 
-## [3:24 - 3:49]  Slide 9 / 13 · Main result  ·  69 words
+## [3:12 - 3:37]  Slide 9 / 14 · Main result  ·  70 words
 
-Here is the main result. Each line is a learner minus the schedule, with a ninety-five percent interval.
+Here is every variant we tested, on one scale: each method minus the schedule, with a ninety-five percent interval.
 
-The primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. DQN, the memory variants, GAE, PPO and CMA-ES all sit inside the plus or minus two hit band.
+The primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. Every learned controller, from DQN to PPO to CMA-ES, sits inside the plus or minus two hit band.
 
 RL matched the baseline. It did not beat it.
 
-## [3:49 - 4:08]  Slide 10 / 13 · Earlier discovery  ·  52 words
+## [3:37 - 3:52]  Slide 10 / 14 · Earlier discovery  ·  40 words
 
 Where RL did help is timing. A2C switches to UCB earlier, so after ninety-six assays it has found eight point one hits, against four point eight for the schedule.
 
-The curves meet by the end. So the lab sees good candidates sooner, a secondary result, but it does not need fewer assays.
+The curves meet by the end: earlier candidates, not fewer assays.
 
-## [4:08 - 4:21]  Slide 11 / 13 · History and gene input  ·  34 words
+## [3:52 - 4:01]  Slide 11 / 14 · History and gene input  ·  25 words
 
-More information did not help. A GRU over the campaign history cost zero point seven hits, a set encoder over individual genes was inconclusive, and all three set-encoder runs collapsed to the greedy rule.
+More information did not help. A GRU over the history cost zero point seven hits, and all three set-encoder runs collapsed to the greedy rule.
 
-## [4:21 - 4:42]  Slide 12 / 13 · Why RL ties  ·  59 words
+## [4:01 - 4:24]  Slide 12 / 14 · What worked  ·  62 words
+
+So what made a learner work here? The best ones sit top right, and share four things: a warm start from the clone, worth one point four five hits; the full state and the delayed return, each worth about one point two; and small, low-variance one-step updates.
+
+Lambda-returns and PPO's clipping made the policy switch later, and more capacity did not help.
+
+## [4:24 - 4:45]  Slide 13 / 14 · Why RL ties  ·  58 words
 
 Why does RL tie? A probe shows that observable features predict only about half a hit of difference between the rules, while a choice that could see the hidden outcomes would gain six point four.
 
-Most of the value depends on information the lab does not have. That limits this action space and observation, not reinforcement learning in general.
+Most of the value depends on information the lab does not have: a limit of this action space, not of RL in general.
 
-## [4:42 - 5:02]  Slide 13 / 13 · Close  ·  54 words
+## [4:45 - 5:04]  Slide 14 / 14 · Close  ·  54 words
 
 To sum up. Bandit exploration does the heavy lifting: it more than doubles the hits for the same budget. Local evidence in the predictor adds two to three more.
 

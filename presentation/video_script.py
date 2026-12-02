@@ -1,6 +1,6 @@
 """Verbatim video script, one entry per slide, in deck order.
 
-Read aloud exactly as written. Main slides 1-13 form the 5-minute video; the appendix scripts are for questions.
+Read aloud exactly as written. Main slides 1-14 form the 5-minute video; the appendix scripts are for questions.
 Every number matches report/final_report.tex. build_deck.py puts these into the speaker notes and writes
 video_script.md with timestamps computed at WPM words per minute.
 """
@@ -74,11 +74,11 @@ Starting from the clone is worth one point four five hits over starting from scr
 The ablations explain why. If A2C sees only the clock, or if gamma is zero, it drops the early random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later in the campaign, and a learner without the delayed return cannot see that.""",
 
 # 9 Main result
-"""Here is the main result. Each line is one learned controller minus the schedule, in hits per campaign, with its ninety-five percent interval.
+"""Here is the main result, with every variant we tested on one scale. Each line is a method minus the schedule, in final hits per campaign, with its ninety-five percent interval, grouped by family: the bandit rules, double DQN, A2C with its ablations, the memory variants, the multi-step and trust-region learners, and CMA-ES.
 
-The primary test, in gold, is A2C fine-tuned from the clone: plus zero point three seven hits, with an interval from minus zero point four zero to plus one point one one.
+The primary test is A2C fine-tuned from the clone: plus zero point three seven hits, with an interval from minus zero point four zero to plus one point one one.
 
-DQN, the memory and gene-level variants, GAE, PPO and CMA-ES all fall inside the plus or minus two hit band as well.
+Every learned controller, from DQN to PPO to CMA-ES, falls inside the plus or minus two hit band. The single fixed rules and the rule bandit fall below the schedule, and random selection is twenty hits below, off the scale.
 
 So reinforcement learning matched this strong baseline, but it did not beat it.""",
 
@@ -94,7 +94,16 @@ The area under the discovery curve rises by zero point zero zero nine. This is a
 
 Neither helped. History cost zero point seven hits, and the richer input changed the result by minus zero point seven, an inconclusive difference. All three set-encoder runs collapsed to the greedy rule.""",
 
-# 12 Why RL ties
+# 12 What worked
+"""So which properties made a learner work in this environment? This plot puts final hits against earlier discovery, for the eleven variants that share the same five hundred campaigns.
+
+The best learners sit at the top right, and they share four things. They start from the cloned schedule, which is worth one point four five hits over starting from scratch. They see the full state, and they credit the delayed return: removing either one costs about one point two hits, because a random round pays off only in later rounds.
+
+And they make small, low-variance updates. One-step A2C switched to exploitation earliest. Lambda-returns added the noise of later hit counts, and PPO's clipping kept the policy close to the clone, so both switched later and found hits later.
+
+More capacity did not help either: the GRU cost zero point seven hits, and every set-encoder run collapsed to the greedy rule.""",
+
+# 13 Why RL ties
 """Why does RL tie? We ran a probe on training campaigns. Features that the policy can observe predict only about half a hit of difference between the rules. A choice that could see the hidden outcomes would gain six point four hits.
 
 So most of the gap between rules depends on information that a lab does not have when it chooses.
@@ -151,17 +160,17 @@ Can reinforcement learning make that decision better than the strongest fixed ru
 Each campaign draws three thousand genes and has three hundred fifty-two assays: one random batch of thirty-two, then ten chosen batches of thirty-two. About one hundred fifty genes are hits: the top five percent by absolute effect.""",
 """We model a campaign as a finite-horizon, partially observed Markov decision process. The hidden state is every outcome in the pool. The policy observes thirty-two numbers computed only from measured genes.
 
-Picking thirty-two genes out of three thousand is combinatorial, so the action is one of eight batch rules: random, UCB at five exploration levels, k-means, and a neighbourhood rule.
+The action is one of eight batch rules: random, UCB at five exploration levels, k-means, and a neighbourhood rule.
 
 The reward is new hits over one hundred fifty, with gamma equal to one, so the return is recall. A non-interference test checks that no hidden outcome leaks into the observation.""",
-"""Every rule ranks genes by a prediction. A bootstrap ensemble of five kernel ridge models, on STRING network and GenePT text embeddings, gives a mean and an uncertainty.
+"""A bootstrap ensemble of five kernel ridge models, on STRING network and GenePT text embeddings, gives a mean and an uncertainty.
 
 Ridge alone is weak, so we add the honest, out-of-fold error of the sixteen most similar measured genes, shrunk towards zero when those neighbours are few.
 
 With the rule held fixed, this hybrid adds two point two IL-2 hits per campaign, and zero point eight on a held-out tau screen.""",
 """To keep comparisons fair, every hyperparameter and every baseline is chosen on validation campaigns, never on test.
 
-All methods run on the same five hundred test pools with the same random draws, so every difference is paired. Intervals come from a crossed bootstrap over pools and training seeds, and before any pilot we fixed plus or minus two hits as practical equivalence.""",
+All methods run on the same five hundred paired test pools, intervals come from a crossed bootstrap, and we fixed plus or minus two hits as practical equivalence in advance.""",
 """The strongest fixed baseline came from a search over eighteen schedules: two random rounds, then UCB with beta equal to one. That is explore-then-exploit, from the bandit lectures.
 
 For the same budget, it finds thirty-eight point three hits against seventeen point seven for random: two point one six times the yield, and about half the cost per hit. Every learner has to beat this.""",
@@ -169,23 +178,26 @@ For the same budget, it finds thirty-eight point three hits against seventeen po
 
 REINFORCE and A2C learn a policy and a critic; a pilot picked A2C, which we start from a clone of the schedule.
 
-A GRU adds memory, a set encoder adds gene-level input, GAE adds lambda-returns, PPO adds a clipped trust region, and CMA-ES searches schedules without gradients.""",
+A GRU and a set encoder add memory and gene input; GAE, PPO and CMA-ES add lambda-returns, a trust region and gradient-free search.""",
 """The key adaptation is the warm start. The clone's first layer reads only the clock, so it reproduces the schedule exactly. A2C then fine-tunes it with the full observation. The clone start is worth one point four five hits over starting from scratch.
 
 With only the clock, or with gamma equal to zero, A2C drops the random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later.""",
-"""Here is the main result. Each line is a learner minus the schedule, with a ninety-five percent interval.
+"""Here is every variant we tested, on one scale: each method minus the schedule, with a ninety-five percent interval.
 
-The primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. DQN, the memory variants, GAE, PPO and CMA-ES all sit inside the plus or minus two hit band.
+The primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. Every learned controller, from DQN to PPO to CMA-ES, sits inside the plus or minus two hit band.
 
 RL matched the baseline. It did not beat it.""",
 """Where RL did help is timing. A2C switches to UCB earlier, so after ninety-six assays it has found eight point one hits, against four point eight for the schedule.
 
-The curves meet by the end. So the lab sees good candidates sooner, a secondary result, but it does not need fewer assays.""",
-"""More information did not help. A GRU over the campaign history cost zero point seven hits, a set encoder over individual genes was inconclusive, and all three set-encoder runs collapsed to the greedy rule.""",
+The curves meet by the end: earlier candidates, not fewer assays.""",
+"""More information did not help. A GRU over the history cost zero point seven hits, and all three set-encoder runs collapsed to the greedy rule.""",
+"""So what made a learner work here? The best ones sit top right, and share four things: a warm start from the clone, worth one point four five hits; the full state and the delayed return, each worth about one point two; and small, low-variance one-step updates.
+
+Lambda-returns and PPO's clipping made the policy switch later, and more capacity did not help.""",
 """Why does RL tie? A probe shows that observable features predict only about half a hit of difference between the rules, while a choice that could see the hidden outcomes would gain six point four.
 
-Most of the value depends on information the lab does not have. That limits this action space and observation, not reinforcement learning in general.""",
+Most of the value depends on information the lab does not have: a limit of this action space, not of RL in general.""",
 """To sum up. Bandit exploration does the heavy lifting: it more than doubles the hits for the same budget. Local evidence in the predictor adds two to three more.
 
 Deep RL, across six course families, matched that baseline and found hits earlier. Gene-level actions or a richer state are the next test. Thank you.""",
-] + SCRIPT_FULL[13:]
+] + SCRIPT_FULL[14:]

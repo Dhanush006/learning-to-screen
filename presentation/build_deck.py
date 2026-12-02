@@ -312,9 +312,9 @@ Without the full state, or with gamma zero, A2C turns greedy and loses about 0.9
 IF ASKED:  the clone uses an epsilon-soft target, 0.9 teacher and 0.1 uniform, on 200 training campaigns; the critic is pre-fitted to the schedule's returns. 5 seeds times 4,000 campaigns each."""))
 
 S.append(("Main result", "", f"""
-<div class="kicker">Main result &middot; 500 paired IL-2 test campaigns</div>
-<h2 class="h2">On final hits, RL <em>ties</em> the schedule</h2>
-<div class="fig-wide chart-dark">{forest_svg()}</div>
+<div class="kicker">Main result &middot; every variant on one scale &middot; IL-2 test</div>
+<h2 class="h2">Seventeen variants, one answer: RL <em>ties</em> the schedule</h2>
+<div class="fig-wide frame"><img src="assets/landscape_forest.png" alt="Every variant: final hits against the schedule with 95% CI, grouped by family; all learned controllers inside the plus or minus 2-hit band"></div>
 """,
 """[3:20-3:45]  KEY
 ON SCREEN:  the forest plot. Point at the gold line first.
@@ -376,6 +376,25 @@ We gave A2C a GRU over the history, and a set encoder over measured genes and pr
 History cost 0.70 hits. Richer input was minus 0.69 and inconclusive. All three set-encoder seeds collapsed to the greedy rule.
 
 IF ASKED:  each comparison changes size and information together, so neither isolates one cause."""))
+
+S.append(("What worked", "", """
+<div class="kicker">Across all methods &middot; what made a learner work here</div>
+<h2 class="h2">Start strong, see the state, credit the future, <em>update gently</em></h2>
+<div class="split wide-fig">
+  <div class="sp-l frame"><img src="assets/landscape_scatter.png" alt="Final hits against earlier discovery for eleven variants; the warm-started one-step A2C variants sit top right"></div>
+  <div class="sp-r">
+    <div class="cmp">
+      <div class="cmp-r hot"><span>Warm start: clone &minus; scratch</span><b>+1.45</b></div>
+      <div class="cmp-r hot"><span>Delayed return: &gamma; = 1 &minus; &gamma; = 0</span><b>+1.24</b></div>
+      <div class="cmp-r hot"><span>State: full &minus; clock only</span><b>+1.24</b></div>
+      <div class="cmp-r"><span>&lambda;-returns: GAE &minus; one-step (AUC)</span><b>&minus;0.006</b></div>
+      <div class="cmp-r"><span>Trust region: PPO &minus; one-step (AUC)</span><b>&minus;0.009</b></div>
+      <div class="cmp-r"><span>Capacity: GRU &minus; MLP</span><b>&minus;0.70</b></div>
+    </div>
+    <p class="body">Remove the return or the state and the policy turns <em>greedy</em>. Add variance, conservatism or capacity and it drifts back towards the schedule.</p>
+  </div>
+</div>""",
+""))
 
 S.append(("Why RL ties", "cream", """
 <div class="kicker">Why RL ties</div>
