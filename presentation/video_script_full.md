@@ -1,4 +1,4 @@
-# Learning to Screen: full-length script (rehearsal; about 8:41 at 165 wpm)
+# Learning to Screen: full-length script (rehearsal; about 9:35 at 165 wpm)
 
 ## Slide 1 · Cover
 
@@ -72,7 +72,17 @@ Starting from the clone is worth one point four five hits over starting from scr
 
 The ablations explain why. If A2C sees only the clock, or if gamma is zero, it drops the early random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later in the campaign, and a learner without the delayed return cannot see that.
 
-## Slide 9 · Main result
+## Slide 9 · Learning curves
+
+Here is how each learner trained. Each line is the mean over seeds, and the band spans the best and worst seed. The returns come from the stochastic policy on training campaigns, so they sit about one hit below the greedy test results.
+
+Double DQN improves while its exploration rate decays, then levels off after two thousand episodes; the clock-only variant ends lowest.
+
+The clone-start A2C runs begin about a full hit above the scratch start, and the scratch start never catches up.
+
+In the memory and TC4 panels the returns overlap: the learners differ in how they behave, not in what they earn during training. The entropy panel shows how: one-step A2C becomes more decisive, while GAE and PPO become more random, which delays their switch to UCB. And CMA-ES shows no upward trend: its fitness noise is as large as the differences between schedules.
+
+## Slide 10 · Main result
 
 Here is the main result, with every variant we tested on one scale. Each line is a method minus the schedule, in final hits per campaign, with its ninety-five percent interval, grouped by family: the bandit rules, double DQN, A2C with its ablations, the memory variants, the multi-step and trust-region learners, and CMA-ES.
 
@@ -82,7 +92,7 @@ Every learned controller, from DQN to PPO to CMA-ES, falls inside the plus or mi
 
 So reinforcement learning matched this strong baseline, but it did not beat it.
 
-## Slide 10 · Earlier discovery
+## Slide 11 · Earlier discovery
 
 There is one place where RL did help: timing. A2C learned to switch from random batches to the UCB rule earlier than the schedule.
 
@@ -90,13 +100,13 @@ After ninety-six assays, it has found eight point one hits on average, against f
 
 The area under the discovery curve rises by zero point zero zero nine. This is a secondary result: the lab sees good candidates sooner, but it does not need fewer assays.
 
-## Slide 11 · History and gene input
+## Slide 12 · History and gene input
 
 Could more information help? We gave A2C a GRU over the whole campaign history, and a set encoder that reads the measured genes and the current proposals.
 
 Neither helped. History cost zero point seven hits, and the richer input changed the result by minus zero point seven, an inconclusive difference. All three set-encoder runs collapsed to the greedy rule.
 
-## Slide 12 · What worked
+## Slide 13 · What worked
 
 So which properties made a learner work in this environment? This plot puts final hits against earlier discovery, for the eleven variants that share the same five hundred campaigns.
 
@@ -106,7 +116,7 @@ And they make small, low-variance updates. One-step A2C switched to exploitation
 
 More capacity did not help either: the GRU cost zero point seven hits, and every set-encoder run collapsed to the greedy rule.
 
-## Slide 13 · Why RL ties
+## Slide 14 · Why RL ties
 
 Why does RL tie? We ran a probe on training campaigns. Features that the policy can observe predict only about half a hit of difference between the rules. A choice that could see the hidden outcomes would gain six point four hits.
 
@@ -114,7 +124,7 @@ So most of the gap between rules depends on information that a lab does not have
 
 With eight rule-level actions and this observation, the schedule is already close to what these learners can reach. That is a statement about this action space, not about reinforcement learning in general.
 
-## Slide 14 · Close
+## Slide 15 · Close
 
 To sum up. Bandit exploration does the heavy lifting: two random rounds, then UCB, more than doubles the hits a lab finds for the same budget. Local evidence in the predictor adds two to three more.
 
@@ -122,11 +132,11 @@ Deep RL, across six families from the course, matched that baseline and found hi
 
 Choosing individual genes, or a richer state, is the natural next test. Thank you.
 
-## Slide 15 · Appendix
+## Slide 16 · Appendix
 
 This is the end of the presentation. The following slides are backup material for questions.
 
-## Slide 16 · Hyperparameters
+## Slide 17 · Hyperparameters
 
 Every value in this table was chosen on the one hundred validation campaigns, never on test.
 
@@ -134,7 +144,7 @@ For the predictor, we compared three feature sets and four ridge penalties; both
 
 The baseline schedule was chosen from nine rules, a rule bandit and eighteen schedules. For DQN we swept the learning rate, the target update and the double target, then ran one pre-declared longer check. For the policy-gradient learners, a sixteen-run pilot selected A2C with learning rate three times ten to the minus four and a clone start. For GAE and PPO we tried two values each and kept lambda zero point eight and epsilon zero point one. CMA-ES was not tuned.
 
-## Slide 17 · TC4 detail
+## Slide 18 · TC4 detail
 
 These are the TC4 contrasts, with three seeds per arm.
 
@@ -142,13 +152,13 @@ GAE with lambda zero point eight was zero point three nine hits below one-step A
 
 The learners differ mainly in when they switch to UCB. In round two, one-step A2C uses UCB in eighty percent of campaigns, GAE in thirty-seven percent, PPO in fourteen percent, and the schedule in none. The policies that switch earlier also find hits earlier.
 
-## Slide 18 · Course map
+## Slide 19 · Course map
 
 This table maps the course to the project.
 
 Bandits give the UCB rules and the schedule. The MDP lectures give the formulation; dynamic programming does not apply, because there is no transition model of a screen. Monte Carlo and temporal-difference learning appear inside REINFORCE, DQN and A2C. Eligibility traces appear in their forward view, as GAE. Trust regions appear as PPO. Imitation learning appears as behaviour cloning, and derivative-free optimisation as CMA-ES. TRPO and DAgger were not run on the final setup.
 
-## Slide 19 · Cost scenario
+## Slide 20 · Cost scenario
 
 This slide turns the results into money, with a hypothetical price of fifty dollars per assay. A campaign then costs seventeen thousand six hundred dollars for every method.
 

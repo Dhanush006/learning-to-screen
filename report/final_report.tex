@@ -18,6 +18,7 @@
 \usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
+\usepackage{balance}  % equal columns on the last page
 
 \usepackage{dblfloatfix}
 % dblfloatfix keeps full-width floats in order with column floats
@@ -521,26 +522,6 @@ schedule 4.76, and the curves meet again by the last batch. Appendix~\ref{app:tc
 The schedule was tuned for final yield, not for early discovery, and this result is unadjusted. It means earlier
 availability of hits, not fewer assays.
 
-\begin{table*}[tb]
-  \centering\small
-  \begin{tabularx}{\textwidth}{@{}Lccc|Lll@{}}
-    \toprule
-    Method & Incr.\ hits (SD) & Total & AUC & Contrast & Incremental hits [95\% CI] & AUC [95\% CI] \\
-    \midrule
-    Schedule & 36.77 & 38.32 & 0.1260 & A1 $-$ A0 ($\lambda = 0.8$ vs one-step) & $-0.39$ \ci{-1.04}{0.26} & $-0.0058$ \ci{-0.0088}{-0.0030} \\
-    A0 one-step A2C & 37.30 (0.15) & 38.85 & 0.1354 & A2 $-$ A0 (PPO vs one-step) & $-0.60$ \ci{-1.27}{0.06} & $-0.0085$ \ci{-0.0116}{-0.0056} \\
-    A1 A2C + GAE, $\lambda=0.8$ & 36.91 (0.18) & 38.46 & 0.1296 & A2 $-$ A1 (PPO vs GAE) & $-0.21$ \ci{-0.71}{0.30} & $-0.0027$ \ci{-0.0048}{-0.0008} \\
-    A2 PPO, $\epsilon=0.1$ & 36.70 (0.25) & 38.25 & 0.1269 & A0 $-$ schedule & +0.53 \ci{-0.22}{1.28} & +0.0094 \ci{0.0063}{0.0126} \\
-    A10 CMA-ES schedule & 36.58 (0.63) & 38.12 & 0.1309 & A1 $-$ schedule & +0.14 \ci{-0.41}{0.66} & +0.0036 \ci{0.0015}{0.0059} \\
-     & & & & A2 $-$ schedule & $-0.07$ \ci{-0.67}{0.52} & +0.0009 \ci{-0.0010}{0.0028} \\
-     & & & & A10 $-$ schedule & $-0.19$ \ci{-1.15}{0.72} & +0.0050 \ci{0.0004}{0.0092} \\
-    \bottomrule
-  \end{tabularx}
-  \caption{TC4 on 500 \iltwo{} test campaigns (3 seeds per arm). All contrasts are exploratory and unadjusted. A2 uses
-  $\lambda = 0.95$ and A1 uses $\lambda = 0.8$, so A2 $-$ A1 is not a pure test of the clipped update.}
-  \label{tab:tc4}
-\end{table*}
-
 \subsection{History and gene-level input (TC3)}
 
 All three arms start from a clone that reproduced the schedule exactly on 50 validation campaigns (greedy agreement
@@ -577,34 +558,22 @@ best fixed action per round was +0.52 \ci{0.04}{1.00} from the summary and +0.32
 +6.37 \ci{5.63}{7.14} for a privileged choice that sees all branch outcomes. Most of the spread between actions
 depends on outcomes that the policy cannot observe.
 
+\begin{figure*}[tb]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_learning_curves.pdf}
+  \caption{Learning curves on training campaigns (\iltwo{}). Lines are means over seeds (3 per variant; 5 in TC2) and
+  bands span the minimum and maximum seed; returns are smoothed over 200 episodes (DQN) or 25 updates of 16 campaigns.
+  (a)--(d) Training return in hits per campaign; (e) CMA-ES fitness per generation; (f) policy entropy of the TC4
+  learners.}
+  \label{fig:curves}
+\end{figure*}
+
 \subsection{$\lambda$-returns, PPO and CMA-ES (TC4)}
 \label{sec:res-ext}
 
-All learners started from the TC2 clone with the TC2 settings, and each arm ran 3 new seeds (Table~\ref{tab:tc4}\firstref{tab:tc4}; CMA-ES schedules in Appendix~\ref{app:tc4}). All seven final-hit intervals lie inside $\pm2$ hits, and none shows a gain over the schedule or
-one-step A2C. A0 replicates TC2 with new seeds: +0.53 hits against +0.37, and +0.0094 AUC against +0.0090. On AUC (right column of Table~\ref{tab:tc4}),
+All learners started from the TC2 clone with the TC2 settings, and each arm ran 3 new seeds (all contrasts in Figure~\ref{fig:landscape}; full table in Appendix~\ref{app:tc4}). All seven final-hit intervals lie inside $\pm2$ hits, and none shows a gain over the schedule or
+one-step A2C. A0 replicates TC2 with new seeds: +0.53 hits against +0.37, and +0.0094 AUC against +0.0090. On AUC (Appendix~\ref{app:tc4}, Table~\ref{tab:tc4}),
 $\lambda > 0$ and PPO found hits \emph{later} than one-step A2C.
-
-\paragraph{What the learners did.} All learned policies mostly use the schedule's two rules. They differ mainly in
-\emph{when} they switch from random to UCB $\beta = 1$. In round 2, one-step A2C uses UCB $\beta = 1$ in 80\% of
-campaigns, A2C + GAE in 37\%, PPO in 14\% and the schedule in 0\%. The AUC order follows this switch order; this is an
-observed association, not a tested cause. Policy entropy fell for one-step A2C but rose for GAE and PPO. The PPO updates
-were small (approximate KL 0.0013--0.0023, clip fraction 1.7--2.4\%).
-
-\paragraph{Why CMA-ES did not help.} The three CMA-ES runs returned three different schedules, and none beat the
-original schedule on validation. The step size fell only from 0.48 to 0.38--0.43. A likely cause, which we did not test,
-is a flat fitness landscape: many schedules find almost the same number of hits, and the sampling noise of 128 campaigns
-per generation can decide the ranking (Appendix~\ref{app:tc4}).
-
-\subsection{Comparison across methods}
-\label{sec:res-cmp}
-
-Figure~\ref{fig:landscape}\firstref{fig:landscape} places every variant of the four stages on one scale. Panel (a)
-gives final hits against the schedule; panel (b) adds earlier discovery for the eleven variants that share the same
-500 paired campaigns. Two clusters stand out. The variants that start from the cloned schedule and keep the full
-state and the delayed return (TC2 primary, C1, A0) sit at the top right: about +0.4 to +0.5 final hits and about
-+0.009 AUC. The variants that lose the return or the state (clock-only, $\gamma = 0$) and the set-encoder actor all
-converge to UCB in every round and sit together near $-0.9$ hits. Table~\ref{tab:mechanisms}\firstref{tab:mechanisms}
-isolates the property behind each difference.
 
 \begin{figure*}[tb]
   \centering
@@ -635,6 +604,38 @@ isolates the property behind each difference.
   \caption{Which algorithmic properties helped or hurt here, isolated by matched contrasts (\iltwo{} test unless stated).}
   \label{tab:mechanisms}
 \end{table*}
+
+\paragraph{What the learners did.} All learned policies mostly use the schedule's two rules. They differ mainly in
+\emph{when} they switch from random to UCB $\beta = 1$. In round 2, one-step A2C uses UCB $\beta = 1$ in 80\% of
+campaigns, A2C + GAE in 37\%, PPO in 14\% and the schedule in 0\%. The AUC order follows this switch order; this is an
+observed association, not a tested cause. Policy entropy fell for one-step A2C but rose for GAE and PPO. The PPO updates
+were small (approximate KL 0.0013--0.0023, clip fraction 1.7--2.4\%).
+
+\paragraph{Why CMA-ES did not help.} The three CMA-ES runs returned three different schedules, and none beat the
+original schedule on validation. The step size fell only from 0.48 to 0.38--0.43. A likely cause, which we did not test,
+is a flat fitness landscape: many schedules find almost the same number of hits, and the sampling noise of 128 campaigns
+per generation can decide the ranking (Appendix~\ref{app:tc4}).
+
+\subsection{Comparison across methods}
+\label{sec:res-cmp}
+
+Figure~\ref{fig:landscape}\firstref{fig:landscape} places every variant of the four stages on one scale. Panel (a)
+gives final hits against the schedule; panel (b) adds earlier discovery for the eleven variants that share the same
+500 paired campaigns. Two clusters stand out. The variants that start from the cloned schedule and keep the full
+state and the delayed return (TC2 primary, C1, A0) sit at the top right: about +0.4 to +0.5 final hits and about
++0.009 AUC. The variants that lose the return or the state (clock-only, $\gamma = 0$) and the set-encoder actor all
+converge to UCB in every round and sit together near $-0.9$ hits. Table~\ref{tab:mechanisms}\firstref{tab:mechanisms}
+isolates the property behind each difference.
+
+\paragraph{Learning curves.} Figure~\ref{fig:curves}\firstref{fig:curves} shows how each learner trained. The
+training return comes from the stochastic policy on training genes, so it lies about one hit below the greedy test
+result. DQN improves while $\epsilon$ decays and levels off after 2{,}000 episodes, with the clock-only variant lowest.
+The clone-start A2C variants begin about one hit above the scratch start, which never closes the gap. In TC3 and TC4
+the returns of all learners overlap within the seed bands; the difference between one-step A2C, GAE and PPO appears
+in the policy entropy instead (panel f): one-step A2C commits, while GAE and PPO become more random, which delays
+their switch to UCB. CMA-ES shows no upward trend: the noise of 128 campaigns per generation is as large as the
+differences between schedules. We logged no periodic validation curves; validation entered only at the end of each
+pilot.
 
 \paragraph{A common pattern.} The best learners combine four properties: a warm start at a strong policy, the full
 state, the delayed return, and small low-variance updates (one-step A2C). They keep the schedule's final yield and
@@ -835,7 +836,7 @@ GeneDisco [1]; Sanchez et al.\ [28]; Zhu et al.\ [29]; STRING Mashup vectors [11
 % =====================================================================================================
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.72\textwidth]{tc2/figures/fig_learning_diagnostics.pdf}
+  \includegraphics[width=1.0\textwidth]{tc2/figures/fig_learning_diagnostics.pdf}
   \caption{TC2 learning diagnostics: training return, entropy and the greedy warm-full action share by round.}
   \label{fig:diag}
 \end{figure*}
@@ -901,6 +902,28 @@ extra submission; no command, hyperparameter or architecture changed after any o
 \section{Further detail on TC4}
 \label{app:tc4}
 
+Table~\ref{tab:tc4}\firstref{tab:tc4} gives every TC4 contrast in final hits and in discovery-curve AUC.
+
+\begin{table*}[t]
+  \centering\small
+  \begin{tabularx}{\textwidth}{@{}Lccc|Lll@{}}
+    \toprule
+    Method & Incr.\ hits (SD) & Total & AUC & Contrast & Incremental hits [95\% CI] & AUC [95\% CI] \\
+    \midrule
+    Schedule & 36.77 & 38.32 & 0.1260 & A1 $-$ A0 ($\lambda = 0.8$ vs one-step) & $-0.39$ \ci{-1.04}{0.26} & $-0.0058$ \ci{-0.0088}{-0.0030} \\
+    A0 one-step A2C & 37.30 (0.15) & 38.85 & 0.1354 & A2 $-$ A0 (PPO vs one-step) & $-0.60$ \ci{-1.27}{0.06} & $-0.0085$ \ci{-0.0116}{-0.0056} \\
+    A1 A2C + GAE, $\lambda=0.8$ & 36.91 (0.18) & 38.46 & 0.1296 & A2 $-$ A1 (PPO vs GAE) & $-0.21$ \ci{-0.71}{0.30} & $-0.0027$ \ci{-0.0048}{-0.0008} \\
+    A2 PPO, $\epsilon=0.1$ & 36.70 (0.25) & 38.25 & 0.1269 & A0 $-$ schedule & +0.53 \ci{-0.22}{1.28} & +0.0094 \ci{0.0063}{0.0126} \\
+    A10 CMA-ES schedule & 36.58 (0.63) & 38.12 & 0.1309 & A1 $-$ schedule & +0.14 \ci{-0.41}{0.66} & +0.0036 \ci{0.0015}{0.0059} \\
+     & & & & A2 $-$ schedule & $-0.07$ \ci{-0.67}{0.52} & +0.0009 \ci{-0.0010}{0.0028} \\
+     & & & & A10 $-$ schedule & $-0.19$ \ci{-1.15}{0.72} & +0.0050 \ci{0.0004}{0.0092} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{TC4 on 500 \iltwo{} test campaigns (3 seeds per arm). All contrasts are exploratory and unadjusted. A2 uses
+  $\lambda = 0.95$ and A1 uses $\lambda = 0.8$, so A2 $-$ A1 is not a pure test of the clipped update.}
+  \label{tab:tc4}
+\end{table*}
+
 Table~\ref{tab:cmaes}\firstref{tab:cmaes} lists the schedule that each CMA-ES run returned, with its validation and test hits.
 
 \begin{table}[H]
@@ -952,6 +975,7 @@ Table~\ref{tab:cost}\firstref{tab:cost} gives both quantities at three assay pri
   \label{tab:cost}
 \end{table}
 
+\balance
 A negative $K$ means that RL costs more per hit than the schedule even with a free controller. After 96
 assays, A2C led by +3.36 \ci{2.95}{3.80} hits (TC2; +3.50 \ci{2.99}{4.04} in TC4) and reached 5 or 20 mean hits one
 batch earlier. Both methods run 11 batches, so the calendar gain is zero if follow-up waits for the full screen.

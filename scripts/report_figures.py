@@ -3,6 +3,8 @@
 
 1. fig_tc1_assessment.pdf: single-column redraw of the TC1 assessment forest plot.
 2. fig_method_landscape.pdf (+ deck PNGs): every variant tested, on one axis, and final hits against earlier discovery.
+3. fig_learning_curves.pdf (+ deck PNG): training return per algorithm family, mean and min-max band over seeds, read from
+   the saved train_log.csv files under results/ (local; not in the repository).
 
 Single-column redraw of the TC1 assessment forest plot for the two-column final report.
 
@@ -215,6 +217,124 @@ def landscape():
         print(f"{fam:32s} {lab:34s} {d:+.2f} [{lo:+.2f}, {hi:+.2f}]" + ("" if a is None else f"  dAUC {a:+.4f}"))
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Learning curves (training campaigns, training genes)
+# ---------------------------------------------------------------------------------------------------------------
+RES = ROOT / "results"
+LW = 1.4    # curve width; the deck render uses thicker lines
+H = 150.0   # hits per pool: return (recall of the chosen batches) x 150 = hits per campaign
+
+
+def _band(ax, dfs, x, y, col, lab, smooth, lw=None, ls="-"):
+    lw = LW if lw is None else lw
+    xs = dfs[0][x].to_numpy()
+    ys = np.vstack([d[y].rolling(smooth, min_periods=max(1, smooth // 2), center=True).mean().to_numpy()[: len(xs)]
+                    for d in dfs])
+    ax.fill_between(xs, ys.min(0), ys.max(0), color=col, alpha=0.18, lw=0)
+    ax.plot(xs, ys.mean(0), color=col, lw=lw, ls=ls, label=lab)
+
+
+def _logs(pattern):
+    fs = sorted(RES.glob(pattern))
+    assert fs, pattern
+    return [pd.read_csv(f) for f in fs]
+
+
+def learning_curves_draw(fig, axes, fs):
+    a = axes.ravel()
+    # (a) DQN
+    for k, lab, col in (("dqn_full", "full state", "#0072B2"), ("dqn_myopic", "γ = 0", "#56B4E9"),
+                        ("dqn_round", "clock only", "#7F7F7F")):
+        ds = _logs(f"tc1_gpu/confirm/{k}/il2/seed*/train_log.csv")
+        for d in ds:
+            d["hits"] = d["return"] * H
+            d["ep"] = d["episode"] + 1
+        _band(a[0], ds, "ep", "hits", col, lab, 200)
+    a[0].set_title("(a) Double DQN (TC1)")
+    a[0].set_xlabel("training episodes (campaigns)")
+    a[0].axvline(2000, color="#999999", lw=0.6, ls=":")
+    a[0].text(2050, 0.02, "ε reaches 0.05", transform=a[0].get_xaxis_transform(), fontsize=fs * 0.8, color="#777777")
+    # (b) TC2 A2C
+    for k, lab, col in (("warm_full", "clone start, full (primary)", "#E69F00"), ("scratch_full", "scratch start", "#8C564B"),
+                        ("warm_clock", "clone, clock only", "#7F7F7F"), ("warm_myopic", "clone, γ = 0", "#BCBD22")):
+        ds = _logs(f"tc2_gpu/main/{k}/il2/seed*/train_log.csv")
+        for d in ds:
+            d["hits"] = d["return_mean"] * H
+        _band(a[1], ds, "episodes", "hits", col, lab, 25)
+    a[1].set_title("(b) A2C: start, state and return (TC2)")
+    # (c) TC3
+    for k, lab, col in (("ff_summary", "C1 summary MLP", "#CC79A7"), ("gru_summary", "C2 GRU history", "#9467BD"),
+                        ("gru_rich", "C3 GRU + set encoder", "#7F7F7F")):
+        ds = _logs(f"tc3/train/{k}/seed*/train_log.csv")
+        for d in ds:
+            d["hits"] = d["return_mean"] * H
+        _band(a[2], ds, "episodes", "hits", col, lab, 25)
+    a[2].set_title("(c) Memory and gene input (TC3)")
+    # (d) TC4 learners
+    tc4 = (("a2c_onestep", "A0 one-step A2C", "#009E73"), ("a2c_gae", "A1 A2C + GAE(0.8)", "#56B4E9"),
+           ("ppo", "A2 PPO (ε = 0.1)", "#D55E00"))
+    for k, lab, col in tc4:
+        ds = _logs(f"tc4/final/{k}/seed*/train_log.csv")
+        for d in ds:
+            d["hits"] = d["return_mean"] * H
+        _band(a[3], ds, "episodes", "hits", col, lab, 25)
+    a[3].set_title("(d) One-step, λ-returns, trust region (TC4)")
+    for ax in a[1:4]:
+        ax.set_xlabel("training campaigns")
+    # (e) CMA-ES
+    ds = _logs("tc4/final/cma_schedule/seed*/train_log.csv")
+    for d in ds:
+        d["cum"] = d["campaigns"].cumsum() / 1000
+        d["mean_h"] = d["fitness_mean"] * H
+        d["best_h"] = d["fitness_best"] * H
+    _band(a[4], ds, "cum", "best_h", "#D55E00", "best candidate", 1)
+    _band(a[4], ds, "cum", "mean_h", "#E69F00", "population mean", 1, ls="--")
+    a[4].set_title("(e) CMA-ES schedule search (TC4)")
+    a[4].set_xlabel("fitness campaigns (thousands)")
+    # (f) entropy
+    for k, lab, col in tc4:
+        ds = _logs(f"tc4/final/{k}/seed*/train_log.csv")
+        _band(a[5], ds, "episodes", "entropy", col, lab, 25)
+    a[5].set_title("(f) Policy entropy during training (TC4)")
+    a[5].set_xlabel("training campaigns")
+    a[5].set_ylabel("entropy (nats)")
+    for ax in a[:5]:
+        ax.set_ylabel("hits per campaign")
+    for ax in a[:4]:
+        ax.set_ylim(32.5, 38.5)
+    for ax in a:
+        ax.grid(lw=0.3, alpha=0.5)
+        ax.tick_params(length=2)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        ax.legend(fontsize=fs * 0.78, frameon=False, loc="lower right" if ax is not a[5] else "upper left")
+
+
+def learning_curves():
+    plt.rcParams.update({"font.size": 6.5, "axes.labelsize": 6.5, "axes.titlesize": 7, "xtick.labelsize": 6,
+                         "ytick.labelsize": 6, "pdf.fonttype": 42, "font.family": "DejaVu Sans"})
+    fig, axes = plt.subplots(2, 3, figsize=(7.0, 4.1))
+    learning_curves_draw(fig, axes, 6.5)
+    fig.tight_layout(pad=0.4, w_pad=0.8, h_pad=1.0)
+    fig.savefig(ROOT / "report/figures/fig_learning_curves.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
+    cream = "#F0ECE3"
+    plt.rcParams.update({"font.size": 15, "axes.labelsize": 15, "axes.titlesize": 16, "xtick.labelsize": 13,
+                         "ytick.labelsize": 13})
+    global LW
+    LW = 2.8
+    fig, axes = plt.subplots(2, 3, figsize=(19, 9.6), facecolor=cream)
+    for ax in axes.ravel():
+        ax.set_facecolor(cream)
+    learning_curves_draw(fig, axes, 15)
+    fig.tight_layout(pad=0.6, w_pad=1.6, h_pad=1.6)
+    fig.savefig(ROOT / "presentation/assets/learning_curves.png", dpi=110, facecolor=cream)
+    plt.close(fig)
+    LW = 1.4
+    print("learning curves written")
+
+
 if __name__ == "__main__":
     main()
     landscape()
+    learning_curves()

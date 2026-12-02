@@ -1,6 +1,6 @@
 """Verbatim video script, one entry per slide, in deck order.
 
-Read aloud exactly as written. Main slides 1-14 form the 5-minute video; the appendix scripts are for questions.
+Read aloud exactly as written. Main slides 1-15 form the 5-minute video; the appendix scripts are for questions.
 Every number matches report/final_report.tex. build_deck.py puts these into the speaker notes and writes
 video_script.md with timestamps computed at WPM words per minute.
 """
@@ -73,7 +73,16 @@ Starting from the clone is worth one point four five hits over starting from scr
 
 The ablations explain why. If A2C sees only the clock, or if gamma is zero, it drops the early random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later in the campaign, and a learner without the delayed return cannot see that.""",
 
-# 9 Main result
+# 9 Learning curves
+"""Here is how each learner trained. Each line is the mean over seeds, and the band spans the best and worst seed. The returns come from the stochastic policy on training campaigns, so they sit about one hit below the greedy test results.
+
+Double DQN improves while its exploration rate decays, then levels off after two thousand episodes; the clock-only variant ends lowest.
+
+The clone-start A2C runs begin about a full hit above the scratch start, and the scratch start never catches up.
+
+In the memory and TC4 panels the returns overlap: the learners differ in how they behave, not in what they earn during training. The entropy panel shows how: one-step A2C becomes more decisive, while GAE and PPO become more random, which delays their switch to UCB. And CMA-ES shows no upward trend: its fitness noise is as large as the differences between schedules.""",
+
+# 10 Main result
 """Here is the main result, with every variant we tested on one scale. Each line is a method minus the schedule, in final hits per campaign, with its ninety-five percent interval, grouped by family: the bandit rules, double DQN, A2C with its ablations, the memory variants, the multi-step and trust-region learners, and CMA-ES.
 
 The primary test is A2C fine-tuned from the clone: plus zero point three seven hits, with an interval from minus zero point four zero to plus one point one one.
@@ -165,7 +174,7 @@ The action is one of eight batch rules: random, UCB at five exploration levels, 
 The reward is new hits over one hundred fifty, with gamma equal to one, so the return is recall. A non-interference test checks that no hidden outcome leaks into the observation.""",
 """A bootstrap ensemble of five kernel ridge models, on STRING network and GenePT text embeddings, gives a mean and an uncertainty.
 
-Ridge alone is weak, so we add the honest, out-of-fold error of the sixteen most similar measured genes, shrunk towards zero when those neighbours are few.
+Ridge alone is weak, so we add the honest, out-of-fold error of the sixteen most similar measured genes, shrunk towards zero.
 
 With the rule held fixed, this hybrid adds two point two IL-2 hits per campaign, and zero point eight on a held-out tau screen.""",
 """To keep comparisons fair, every hyperparameter and every baseline is chosen on validation campaigns, never on test.
@@ -173,16 +182,17 @@ With the rule held fixed, this hybrid adds two point two IL-2 hits per campaign,
 All methods run on the same five hundred paired test pools, intervals come from a crossed bootstrap, and we fixed plus or minus two hits as practical equivalence in advance.""",
 """The strongest fixed baseline came from a search over eighteen schedules: two random rounds, then UCB with beta equal to one. That is explore-then-exploit, from the bandit lectures.
 
-For the same budget, it finds thirty-eight point three hits against seventeen point seven for random: two point one six times the yield, and about half the cost per hit. Every learner has to beat this.""",
-"""We adapted six families from the course. Double DQN learns a Q-value for each rule, with full-state, clock-only and gamma-zero variants to locate any gain.
+For the same budget, it finds thirty-eight point three hits against seventeen point seven for random: two point one six times the yield, and about half the cost per hit.""",
+"""We adapted six families from the course. Double DQN learns a Q-value for each rule.
 
 REINFORCE and A2C learn a policy and a critic; a pilot picked A2C, which we start from a clone of the schedule.
 
 A GRU and a set encoder add memory and gene input; GAE, PPO and CMA-ES add lambda-returns, a trust region and gradient-free search.""",
-"""The key adaptation is the warm start. The clone's first layer reads only the clock, so it reproduces the schedule exactly. A2C then fine-tunes it with the full observation. The clone start is worth one point four five hits over starting from scratch.
+"""The key adaptation is the warm start. The clone's first layer reads only the clock, so it reproduces the schedule exactly. A2C then fine-tunes it with the full observation.
 
 With only the clock, or with gamma equal to zero, A2C drops the random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later.""",
-"""Here is every variant we tested, on one scale: each method minus the schedule, with a ninety-five percent interval.
+"""Here is how each learner trained, averaged over seeds. DQN improves as its exploration decays, then levels off. The clone-start A2C runs begin a full hit above the scratch start, which never catches up. And in the last panel, one-step A2C becomes more decisive, while GAE and PPO become more random.""",
+"""Here is every variant we tested, minus the schedule, with ninety-five percent intervals.
 
 The primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. Every learned controller, from DQN to PPO to CMA-ES, sits inside the plus or minus two hit band.
 
@@ -200,4 +210,4 @@ Most of the value depends on information the lab does not have: a limit of this 
 """To sum up. Bandit exploration does the heavy lifting: it more than doubles the hits for the same budget. Local evidence in the predictor adds two to three more.
 
 Deep RL, across six course families, matched that baseline and found hits earlier. Gene-level actions or a richer state are the next test. Thank you.""",
-] + SCRIPT_FULL[14:]
+] + SCRIPT_FULL[15:]

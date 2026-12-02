@@ -311,6 +311,12 @@ Without the full state, or with gamma zero, A2C turns greedy and loses about 0.9
 
 IF ASKED:  the clone uses an epsilon-soft target, 0.9 teacher and 0.1 uniform, on 200 training campaigns; the critic is pre-fitted to the schedule's returns. 5 seeds times 4,000 campaigns each."""))
 
+S.append(("Learning curves", "", """
+<div class="kicker">How the learners trained &middot; mean and seed range &middot; training campaigns</div>
+<h2 class="h2">Learning curves: a strong start, then <em>small</em> moves</h2>
+<div class="fig-wide frame"><img src="assets/learning_curves.png" alt="Six panels of learning curves: DQN, A2C ablations, TC3 architectures, TC4 learners, CMA-ES fitness and policy entropy"></div>""",
+""))
+
 S.append(("Main result", "", f"""
 <div class="kicker">Main result &middot; every variant on one scale &middot; IL-2 test</div>
 <h2 class="h2">Seventeen variants, one answer: RL <em>ties</em> the schedule</h2>
