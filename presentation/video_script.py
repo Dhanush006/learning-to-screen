@@ -157,57 +157,44 @@ At the observed gain, the RL controller could cost at most about one hundred six
 ]
 
 
-# 5-minute version used in the deck and the video. Appendix scripts are shared with the full version.
+# 5-minute version used in the deck and the video, written to be spoken: contractions, transitions and light fillers
+# carry the listener from slide to slide. Appendix scripts are shared with the full version.
 SCRIPT = [
-"""Hi, we are Dhanush Dhana Shekar and Shruthi Venkataraman, and this is Learning to Screen.
+"""Hi everyone! We're Dhanush Dhana Shekar and Shruthi Venkataraman, and this is Learning to Screen.
 
-A lab with a limited budget can test only a few hundred genes out of thousands, so it must decide, round by round, which genes to test next.
+So, picture a lab that can only afford to test a few hundred genes out of thousands. Round after round, it has to decide what to test next.
 
-Can reinforcement learning make that decision better than the strongest fixed rule we could build?""",
-"""A CRISPR screen switches off one gene at a time and measures a readout. We replay two published screens that measure IL-2 and interferon-gamma in primary T cells.
+Our question: can reinforcement learning make that call better than the best fixed rule we could build?""",
+"""Okay, the setting. A CRISPR screen switches off one gene at a time and measures a readout. We replay two published T-cell screens, for IL-2 and interferon-gamma.
 
-Each campaign draws three thousand genes and has three hundred fifty-two assays: one random batch of thirty-two, then ten chosen batches of thirty-two. About one hundred fifty genes are hits: the top five percent by absolute effect.""",
-"""We model a campaign as a finite-horizon, partially observed Markov decision process. The hidden state is every outcome in the pool. The policy observes thirty-two numbers computed only from measured genes.
+Each campaign gets three thousand genes and three hundred fifty-two assays: one random batch of thirty-two, then ten batches we choose. About one hundred fifty genes are hits, the top five percent by effect.""",
+"""Now, how does this become an RL problem? Each campaign is a finite-horizon, partially observed MDP. The hidden state is every outcome; the policy sees only thirty-two numbers from measured genes.
 
-The action is one of eight batch rules: random, UCB at five exploration levels, k-means, and a neighbourhood rule.
+Instead of picking genes one by one, the agent picks one of eight batch rules: random, UCB at five exploration levels, k-means, or a neighbourhood rule.
 
-The reward is new hits over one hundred fifty, with gamma equal to one, so the return is recall. A non-interference test checks that no hidden outcome leaks into the observation.""",
-"""A bootstrap ensemble of five kernel ridge models, on STRING network and GenePT text embeddings, gives a mean and an uncertainty.
+The reward is new hits over one hundred fifty, with gamma one, so the return is basically recall.""",
+"""Every rule needs a prediction, so, the predictor. Five bootstrapped kernel ridge models on STRING and GenePT embeddings give a mean and an uncertainty.
 
-Ridge alone is weak, so we add the honest, out-of-fold error of the sixteen most similar measured genes, shrunk towards zero.
+Ridge alone is pretty weak, so we add a local correction from the sixteen most similar measured genes.
 
-With the rule held fixed, this hybrid adds two point two IL-2 hits per campaign, and zero point eight on a held-out tau screen.""",
-"""To keep comparisons fair, every hyperparameter and every baseline is chosen on validation campaigns, never on test.
+And it helps: two point two more IL-2 hits per campaign, and zero point eight on a held-out tau screen.""",
+"""To keep things fair, every choice is tuned on validation campaigns, never on test. All methods share the same five hundred paired test pools, and we fixed plus or minus two hits as practical equivalence up front.""",
+"""So, what does RL have to beat? Out of eighteen schedules, the winner was surprisingly simple: two random rounds, then UCB with beta one. Basically explore-then-exploit, straight from the bandit lectures.
 
-All methods run on the same five hundred paired test pools, intervals come from a crossed bootstrap, and we fixed plus or minus two hits as practical equivalence in advance.""",
-"""The strongest fixed baseline came from a search over eighteen schedules: two random rounds, then UCB with beta equal to one. That is explore-then-exploit, from the bandit lectures.
+And it's strong: thirty-eight point three hits versus seventeen point seven for random. That's over twice the yield.""",
+"""Next, we brought in six method families from the course. Double DQN learns a value per rule. A2C learns a policy and a critic, starting from a clone of the schedule. Then a GRU and a set encoder add memory and gene-level input, and GAE, PPO and CMA-ES round it out.""",
+"""The key trick is that warm start. The clone reproduces the schedule exactly, and then A2C fine-tunes it with the full observation.
 
-For the same budget, it finds thirty-eight point three hits against seventeen point seven for random: two point one six times the yield, and about half the cost per hit.""",
-"""We adapted six families from the course. Double DQN learns a Q-value for each rule.
+And here's the interesting part: if A2C sees only the clock, or gamma is zero, it goes greedy and loses about zero point nine hits. Exploration only pays off later.""",
+"""So how did training go? DQN improves as exploration decays, then levels off. The clone-start A2C begins a full hit above scratch, and scratch never catches up. And in the last panel, one-step A2C gets more decisive, while GAE and PPO get more random.""",
+"""Alright, the main result: every variant, minus the schedule, with ninety-five percent intervals.
 
-REINFORCE and A2C learn a policy and a critic; a pilot picked A2C, which we start from a clone of the schedule.
+Our primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. And every learned controller, DQN, PPO, CMA-ES, all of them, lands inside the plus or minus two hit band.
 
-A GRU and a set encoder add memory and gene input; GAE, PPO and CMA-ES add lambda-returns, a trust region and gradient-free search.""",
-"""The key adaptation is the warm start. The clone's first layer reads only the clock, so it reproduces the schedule exactly. A2C then fine-tunes it with the full observation.
-
-With only the clock, or with gamma equal to zero, A2C drops the random rounds, turns greedy, and loses about zero point nine hits. Exploration pays off only later.""",
-"""Here is how each learner trained, averaged over seeds. DQN improves as its exploration decays, then levels off. The clone-start A2C runs begin a full hit above the scratch start, which never catches up. And in the last panel, one-step A2C becomes more decisive, while GAE and PPO become more random.""",
-"""Here is every variant we tested, minus the schedule, with ninety-five percent intervals.
-
-The primary test, A2C from the clone, is plus zero point three seven hits, from minus zero point four to plus one point one. Every learned controller, from DQN to PPO to CMA-ES, sits inside the plus or minus two hit band.
-
-RL matched the baseline. It did not beat it.""",
-"""Where RL did help is timing. A2C switches to UCB earlier, so after ninety-six assays it has found eight point one hits, against four point eight for the schedule.
-
-The curves meet by the end: earlier candidates, not fewer assays.""",
-"""More information did not help. A GRU over the history cost zero point seven hits, and all three set-encoder runs collapsed to the greedy rule.""",
-"""So what made a learner work here? The best ones sit top right, and share four things: a warm start from the clone, worth one point four five hits; the full state and the delayed return, each worth about one point two; and small, low-variance one-step updates.
-
-Lambda-returns and PPO's clipping made the policy switch later, and more capacity did not help.""",
-"""Why does RL tie? A probe shows that observable features predict only about half a hit of difference between the rules, while a choice that could see the hidden outcomes would gain six point four.
-
-Most of the value depends on information the lab does not have: a limit of this action space, not of RL in general.""",
-"""To sum up. Bandit exploration does the heavy lifting: it more than doubles the hits for the same budget. Local evidence in the predictor adds two to three more.
-
-Deep RL, across six course families, matched that baseline and found hits earlier. Gene-level actions or a richer state are the next test. Thank you.""",
+So RL matched the baseline, but it didn't beat it.""",
+"""That said, RL did help with timing. A2C switches to UCB earlier, so after ninety-six assays it has eight point one hits versus four point eight. The curves meet by the end: earlier candidates, not fewer assays.""",
+"""What about more information? Didn't help. A GRU over the history cost zero point seven hits, and the set-encoder runs collapsed to greedy.""",
+"""So what made a learner work here? The best ones, top right, share four things: a warm start, worth one point four five hits; the full state and the delayed return, about one point two each; and small, low-variance, one-step updates. Lambda-returns and PPO's clipping made the switch later.""",
+"""Now, why only a tie? A probe shows observable features predict only about half a hit between rules, while peeking at hidden outcomes would gain six point four. So most of the value depends on information the lab just doesn't have. That's a limit of this action space, not of RL.""",
+"""So, to wrap up. Bandit exploration does the heavy lifting, more than doubling the hits, and the predictor's local evidence adds two to three more. Deep RL matched that baseline and found hits earlier. Next up: gene-level actions or a richer state. Thanks for watching!""",
 ] + SCRIPT_FULL[15:]

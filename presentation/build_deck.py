@@ -542,10 +542,7 @@ def timed_notes():
             t0 = t1
         else:
             head = f"[Backup]  {title}  ·  {words} words"
-        note = head + "\n\n" + text
-        if n <= MAIN and SCRIPT_FULL[n - 1].strip() != text.strip():
-            note += "\n\n" + "-" * 40 + f"\nFULL-LENGTH VERSION (rehearsal, {len(SCRIPT_FULL[n - 1].split())} words)\n\n" + SCRIPT_FULL[n - 1]
-        out[str(n)] = note
+        out[str(n)] = head + "\n\n" + text
         md.append(f"## {head}\n\n{text}\n")
     md.insert(2, f"Total spoken length of slides 1-{MAIN}: {mmss(t0)} ({sum(len(s.split()) for s in SCRIPT[:MAIN])} words).\n")
     return out, "\n".join(md), t0
