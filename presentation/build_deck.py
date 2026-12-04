@@ -521,6 +521,11 @@ S.append(("Cost scenario", "", """
 sys.path.insert(0, str(HERE))
 from video_script import SCRIPT, SCRIPT_FULL, WPM  # noqa: E402
 
+
+def nwords(text: str) -> int:
+    """Spoken words only: delivery cues in [square brackets] are not read aloud."""
+    return len(re.sub(r"\[[^\]]*\]", " ", text).split())
+
 assert len(SCRIPT) == len(S), (len(SCRIPT), len(S))
 
 
@@ -535,7 +540,7 @@ def timed_notes():
     md.append(f"Read verbatim. Timings assume {WPM} words per minute. Slides 1-{MAIN} form the video; "
               "the appendix scripts are for questions.\n")
     for n, ((title, *_), text) in enumerate(zip(S, SCRIPT), 1):
-        words = len(text.split())
+        words = nwords(text)
         if n <= MAIN:
             t1 = t0 + words / WPM * 60
             head = f"[{mmss(t0)} - {mmss(t1)}]  Slide {n} / {MAIN} · {title}  ·  {words} words"
@@ -544,7 +549,7 @@ def timed_notes():
             head = f"[Backup]  {title}  ·  {words} words"
         out[str(n)] = head + "\n\n" + text
         md.append(f"## {head}\n\n{text}\n")
-    md.insert(2, f"Total spoken length of slides 1-{MAIN}: {mmss(t0)} ({sum(len(s.split()) for s in SCRIPT[:MAIN])} words).\n")
+    md.insert(2, f"Total spoken length of slides 1-{MAIN}: {mmss(t0)} ({sum(nwords(s) for s in SCRIPT[:MAIN])} words).\n")
     return out, "\n".join(md), t0
 
 
@@ -608,7 +613,7 @@ def main():
     for n, ((title, *_), text) in enumerate(zip(S, SCRIPT_FULL), 1):
         full.append(f"## Slide {n} · {title}\n\n{text}\n")
     (HERE / "video_script_full.md").write_text("\n".join(full))
-    print(f"{len(S)} slides ({MAIN} main); video script {sum(len(s.split()) for s in SCRIPT[:MAIN])} words, "
+    print(f"{len(S)} slides ({MAIN} main); video script {sum(nwords(s) for s in SCRIPT[:MAIN])} words, "
           f"{mmss(total)} at {WPM} wpm -> presentation/video_script.md")
 
 
