@@ -16,8 +16,8 @@ set -u
 cd "${REPO:-/scratch/user/dshekar/l2s}" || exit 1
 module load Anaconda3
 eval "$(conda shell.bash hook)"
-conda activate /scratch/user/dshekar/.conda/envs/l2s_gpu
-PY=/scratch/user/dshekar/.conda/envs/l2s_gpu/bin/python   # explicit env interpreter (conda activate is not relied on)
+conda activate "${L2S_ENV:-/scratch/user/dshekar/.conda/envs/l2s_gpu}"
+PY="${L2S_ENV:-/scratch/user/dshekar/.conda/envs/l2s_gpu}/bin/python"   # explicit env interpreter (conda activate is not relied on)
 export PYTHONNOUSERSITE=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
 echo "start $(date -u +%FT%TZ) host $(hostname)"; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 "$PY" -c "import cma, torch; print('cma', cma.__version__, 'torch', torch.__version__, 'cuda', torch.cuda.is_available())" || exit 2

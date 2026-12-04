@@ -1,4 +1,4 @@
-# Learning to Screen: full-length script (rehearsal; about 9:35 at 165 wpm)
+# Learning to Screen: full-length script (rehearsal; about 9:32 at 165 wpm)
 
 ## Slide 1 · Cover
 
@@ -66,7 +66,7 @@ A GRU gives the policy memory of the campaign, and a set encoder lets it read in
 
 ## Slide 8 · Warm start
 
-The key adaptation is the warm start. We first clone the schedule. The clone's first layer reads only the clock, so its greedy action reproduces the schedule exactly in all ten rounds. Then A2C fine-tunes it with the full observation.
+The key adaptation is the warm start. We first clone the schedule. The clone's first layer reads only the clock, so its greedy action reproduces the schedule exactly in all ten rounds. Then A2C fine-tunes it.
 
 Starting from the clone is worth one point four five hits over starting from scratch.
 
@@ -98,7 +98,7 @@ There is one place where RL did help: timing. A2C learned to switch from random 
 
 After ninety-six assays, it has found eight point one hits on average, against four point eight for the schedule. The two curves meet again by the end, so the final count is the same.
 
-The area under the discovery curve rises by zero point zero zero nine. This is a secondary result: the lab sees good candidates sooner, but it does not need fewer assays.
+That lifts the discovery-curve area by zero point zero zero nine. This is a secondary result: the lab sees good candidates sooner, but it does not need fewer assays.
 
 ## Slide 12 · History and gene input
 

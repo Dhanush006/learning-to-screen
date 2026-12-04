@@ -20,3 +20,9 @@ report/figures/AI Images/
 *.aux
 *.out
 report/**/*.log
+
+# video editing (Remotion)
+video/node_modules/
+video/public/raw/
+video/public/*.mp4
+video/out/

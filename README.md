@@ -41,9 +41,31 @@ simulator and frame one campaign as a finite-horizon POMDP:
 Learned controllers match the strong bandit baseline and find hits earlier, but do not add final hits with this
 action set and observation. See the report for the full analysis.
 
+## Run the whole pipeline: `./pipeline.sh`
+
+One executable runs every step, from data preparation through agent training to the report.
+
+```bash
+./pipeline.sh local        # setup + data + test + demo: the full pipeline on a laptop CPU
+```
+
+| Command | What it does | Where it runs |
+|---|---|---|
+| `./pipeline.sh setup` | creates `.venv` (Python 3.11) and installs the `l2s` package | laptop |
+| `./pipeline.sh data` | downloads the screens and embeddings (about 2 GB), builds the gene caches and gene splits, runs the sanity checks | laptop |
+| `./pipeline.sh test` | 118 unit tests | laptop, under a minute |
+| `./pipeline.sh demo` | every stage end to end with small budgets: fixed rules and the bandit schedule, Double DQN (TC1); behaviour clone and A2C (TC2); GRU and set-encoder actors (TC3); GAE, PPO and CMA-ES (TC4); then a paired evaluation on held-out test campaigns. Prints one summary table | laptop CPU, about 5 minutes |
+| `./pipeline.sh cluster tc1` … `tc4` | submits the full-scale Slurm jobs behind every number in the report, with the stage's steps chained by `afterok` dependencies | Slurm cluster with A100 GPUs (we used TAMU Grace; set `REPO` and `L2S_ENV`) |
+| `./pipeline.sh analyze` | rebuilds every result table from `results/` | laptop |
+| `./pipeline.sh figures` / `report` / `slides` | rebuilds the figures, the report and contribution PDFs, and the HTML deck | laptop (`tectonic` for PDFs) |
+
+The full-scale training takes about 6.2 A100 GPU-hours in total (1.6 h TC1, 1.17 h TC2, 2.23 h TC3, 1.19 h TC4), so
+it runs on the cluster. `demo` runs the same code paths and configurations with small budgets; its numbers check that
+the pipeline works and are not the report's results.
+
 ## Install
 
-Python 3.11.
+Python 3.11 (or `./pipeline.sh setup`).
 
 ```bash
 python3.11 -m venv .venv

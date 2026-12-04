@@ -15,6 +15,6 @@
 #SBATCH --time=02:00:00
 export TC3_T_START=$(date +%s)
 cd "${REPO:-/scratch/user/dshekar/l2s}" || exit 1
-PY=/scratch/user/dshekar/.conda/envs/l2s_gpu/bin/python      # direct interpreter: no module/conda setup before the reservation
+PY="${L2S_ENV:-/scratch/user/dshekar/.conda/envs/l2s_gpu}/bin/python"      # direct interpreter: no module/conda setup before the reservation
 exec "$PY" -I scripts/tc3_launch.py --config "${LAUNCH_CONFIG:-configs/tc3/hist.yaml}" \
     --joblist "${JOBLIST:-configs/jobs/tc3/stageB.txt}" --alloc_s "${ALLOC_S:-7200}" --start_line "${START_LINE:-1}" --setup "source slurm/tc3_env.sh"

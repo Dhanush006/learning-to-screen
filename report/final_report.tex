@@ -50,7 +50,7 @@
 \title{\textbf{Learning to Screen: Reinforcement Learning\\for Budgeted Genetic Perturbation Screens}\\[3pt]
   \large CSCE 642 Deep Reinforcement Learning \textendash{} Final Report}
 \author{Dhanush Dhana Shekar (UIN 937005904) \qquad Shruthi Venkataraman (UIN 137007875)\\[2pt]
-  \small \textbf{Code:} \tbd{GitHub URL to be added before submission} \qquad
+  \small \textbf{Code:} \url{https://github.com/Dhanush006/learning-to-screen} \qquad
   \textbf{Video:} \tbd{YouTube URL to be added before submission}}
 \date{December 2026}
 
@@ -755,6 +755,14 @@ $\lambda = 0$ equals A2C, PPO with one epoch equals GAE) and the statistics.
 All training and evaluation ran on the Texas A\&M Grace cluster (A100 GPUs): about 1.6 GPU-hours for TC1, 1.17 for TC2,
 2.23 for TC3 and 1.19 for TC4. Each stage has a compute ledger, and every TC4 output file matches the SHA-256 hash
 recorded at the end of its run.
+
+\paragraph{Pipeline executable.} One script, \code{pipeline.sh}, runs the whole pipeline. \code{setup}, \code{data} and
+\code{test} install the package, download the screens and embeddings, build the caches with their sanity checks, and
+run the tests. \code{demo} runs every stage end to end on a laptop CPU in about 5 minutes with small budgets: the
+fixed rules and the schedule, DQN, the behaviour clone and A2C, the GRU and set-encoder actors, GAE, PPO and CMA-ES,
+and a paired evaluation on held-out test campaigns. \code{cluster tc1}\ldots\code{tc4} submits the full-scale Slurm
+jobs behind every number in this report, and \code{analyze}, \code{figures} and \code{report} rebuild the tables, the
+figures and this PDF from the saved runs.
 
 % =====================================================================================================
 \section{Individual roles}
