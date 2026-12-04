@@ -40,7 +40,7 @@ With the acquisition rule held fixed, this hybrid finds two point two more IL-2 
 
 To keep the comparison fair, we fixed the protocol in advance.
 
-Genes are split once into training, validation and test sets. Every hyperparameter and every baseline is chosen on one hundred validation campaigns, never on test.
+Genes are split once into training, validation and test sets. Every hyperparameter and every baseline is chosen on 100 validation campaigns, never on test.
 
 All methods then run on the same five hundred IL-2 test pools, with the same random draws in each pool and round, so every difference is paired.
 
@@ -138,19 +138,19 @@ This is the end of the presentation. The following slides are backup material fo
 
 ## Slide 17 · Hyperparameters
 
-Every value in this table was chosen on the one hundred validation campaigns, never on test.
+Every value in this table was chosen on the 100 validation campaigns, never on test.
 
-For the predictor, we compared three feature sets and four ridge penalties; both embeddings with lambda three thousand gave the best return of the best rule. Among five predictors, only the hybrid with sixteen neighbours improved both top-thirty-two precision and yield.
+For the predictor, we compared 3 feature sets and 4 ridge penalties; both embeddings with lambda 3,000 gave the best return of the best rule. Among 5 predictors, only the hybrid with 16 neighbours improved both top-32 precision and yield.
 
-The baseline schedule was chosen from nine rules, a rule bandit and eighteen schedules. For DQN we swept the learning rate, the target update and the double target, then ran one pre-declared longer check. For the policy-gradient learners, a sixteen-run pilot selected A2C with learning rate three times ten to the minus four and a clone start. For GAE and PPO we tried two values each and kept lambda zero point eight and epsilon zero point one. CMA-ES was not tuned.
+The baseline schedule was chosen from 9 rules, a rule bandit and 18 schedules. For DQN we swept the learning rate, the target update and the double target, then ran one pre-declared longer check. For the policy-gradient learners, a 16-run pilot selected A2C with learning rate 3e-4 and a clone start. For GAE and PPO we tried 2 values each and kept lambda 0.8 and epsilon 0.1. CMA-ES was not tuned.
 
 ## Slide 18 · TC4 detail
 
-These are the TC4 contrasts, with three seeds per arm.
+These are the TC4 contrasts, with 3 seeds per arm.
 
-GAE with lambda zero point eight was zero point three nine hits below one-step A2C, and PPO was zero point six zero below. One-step A2C with new seeds replicated the TC2 result: plus zero point five three hits against the schedule, and a higher area under the discovery curve.
+GAE with lambda 0.8 was 0.39 hits below one-step A2C, and PPO was 0.60 below. One-step A2C with new seeds replicated the TC2 result: +0.53 hits against the schedule, and a higher area under the discovery curve.
 
-The learners differ mainly in when they switch to UCB. In round two, one-step A2C uses UCB in eighty percent of campaigns, GAE in thirty-seven percent, PPO in fourteen percent, and the schedule in none. The policies that switch earlier also find hits earlier.
+The learners differ mainly in when they switch to UCB. In round 2, one-step A2C uses UCB in 80% of campaigns, GAE in 37%, PPO in 14%, and the schedule in none. The policies that switch earlier also find hits earlier.
 
 ## Slide 19 · Course map
 
@@ -160,8 +160,8 @@ Bandits give the UCB rules and the schedule. The MDP lectures give the formulati
 
 ## Slide 20 · Cost scenario
 
-This slide turns the results into money, with a hypothetical price of fifty dollars per assay. A campaign then costs seventeen thousand six hundred dollars for every method.
+This slide turns the results into money, with a hypothetical price of $50 per assay. A campaign then costs $17,600 for every method.
 
-Random testing costs about nine hundred ninety-two dollars per expected hit. The schedule costs about four hundred fifty-nine dollars, which is fifty-four percent less. A2C costs about four hundred fifty-five dollars, but its gain interval includes zero.
+Random testing costs about $992 per expected hit. The schedule costs about $459, which is 54% less. A2C costs about $455, but its gain interval includes zero.
 
-At the observed gain, the RL controller could cost at most about one hundred sixty-nine dollars per campaign before it becomes more expensive per hit than the schedule; at the lower confidence limit, it is already more expensive. And because both methods run eleven batches, earlier discovery saves calendar time only if follow-up work can start before the screen ends.
+At the observed gain, the RL controller could cost at most about $169 per campaign before it becomes more expensive per hit than the schedule; at the lower confidence limit, it is already more expensive. And because both methods run 11 batches, earlier discovery saves calendar time only if follow-up work can start before the screen ends.
