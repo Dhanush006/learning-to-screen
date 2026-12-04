@@ -537,19 +537,19 @@ def timed_notes():
     """Speaker notes = the verbatim script, headed by its time slot (main deck) or 'Backup' (appendix)."""
     out, md, t0 = {}, [], 0.0
     md.append("# Learning to Screen: video script\n")
-    md.append(f"Read verbatim. Timings assume {WPM} words per minute. Slides 1-{MAIN} form the video; "
+    md.append(f"Slides 1-{MAIN} form the video; cues in [brackets] are not spoken; "
               "the appendix scripts are for questions.\n")
     for n, ((title, *_), text) in enumerate(zip(S, SCRIPT), 1):
         words = nwords(text)
         if n <= MAIN:
             t1 = t0 + words / WPM * 60
-            head = f"[{mmss(t0)} - {mmss(t1)}]  Slide {n} / {MAIN} · {title}  ·  {words} words"
+            head = f"Slide {n} / {MAIN} · {title}  ·  {words} words"
             t0 = t1
         else:
             head = f"[Backup]  {title}  ·  {words} words"
         out[str(n)] = head + "\n\n" + text
         md.append(f"## {head}\n\n{text}\n")
-    md.insert(2, f"Total spoken length of slides 1-{MAIN}: {mmss(t0)} ({sum(nwords(s) for s in SCRIPT[:MAIN])} words).\n")
+    md.insert(2, f"Spoken words on slides 1-{MAIN}: {sum(nwords(s) for s in SCRIPT[:MAIN])}.\n")
     return out, "\n".join(md), t0
 
 
@@ -614,7 +614,7 @@ def main():
         full.append(f"## Slide {n} · {title}\n\n{text}\n")
     (HERE / "video_script_full.md").write_text("\n".join(full))
     print(f"{len(S)} slides ({MAIN} main); video script {sum(nwords(s) for s in SCRIPT[:MAIN])} words, "
-          f"{mmss(total)} at {WPM} wpm -> presentation/video_script.md")
+          "-> presentation/video_script.md")
 
 
 if __name__ == "__main__":
