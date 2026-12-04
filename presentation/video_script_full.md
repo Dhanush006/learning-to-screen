@@ -1,4 +1,4 @@
-# Learning to Screen: full-length script (rehearsal; about 9:32 at 165 wpm)
+# Learning to Screen: full-length script (rehearsal; about 10:51 at 145 wpm)
 
 ## Slide 1 · Cover
 

@@ -5,9 +5,9 @@ Every number matches report/final_report.tex. build_deck.py puts these into the 
 video_script.md with timestamps computed at WPM words per minute.
 """
 
-WPM = 165
+WPM = 145
 
-# Full-length version (about 7:30), kept for reference and rehearsal.
+# Full-length version (extended narration), kept for reference and rehearsal.
 SCRIPT_FULL = [
 # 1 Cover
 """Hi, we are Dhanush Dhana Shekar and Shruthi Venkataraman, and this is Learning to Screen.
@@ -157,38 +157,60 @@ At the observed gain, the RL controller could cost at most about $169 per campai
 ]
 
 
-# 5-minute version used in the deck and the video. Written to be spoken, not read: filler words and transitions
-# carry one thought into the next. A new paragraph means a real change of thought; inside a paragraph, keep talking.
-# Delivery cues are in [square brackets]: they are not spoken and are not counted in the timing.
-#   [pause] ~1 s   [short pause] ~0.5 s   [point at ...] gesture or cursor   [smile]
+# Recording version. Bracketed directions are silent.
 SCRIPT = [
-"""Hi everyone! We're Dhanush Dhana Shekar and Shruthi Venkataraman, and our project is called Learning to Screen. [short pause] So, imagine you're running a lab, and you've got thousands of genes you could test, but, you know, the budget only covers a few hundred of them. So every round, you have to decide which genes to test next. And a simple bandit schedule already finds about 2x the hits of random testing. [pause]
+    """[SHRUTHI] Hi, I’m Shruthi, and together with Dhanush, we call our project Learning to Screen. Our question is simple: with only 352 tests, can reinforcement learning, or RL, beat a fixed schedule by learning from each batch?""",
 
-So that's really our question: can reinforcement learning make that decision better than the best fixed rule we could come up with?""",
-"""Okay, so let's start with the setting. [point at the figure] A CRISPR screen basically switches off one gene at a time and then measures what happens, in our case, how much IL-2 or interferon-gamma a primary T cell produces. We took two published screens from Schmidt and colleagues and replayed them offline, so we can run thousands of simulated campaigns. Each campaign gets 3,000 genes and a budget of 352 tests: one random batch of 32 to get started, and then 10 more batches of 32 that we get to choose. And somewhere in those 3,000 genes there are about 150 hits, the top 5% by absolute effect, but of course, we don't know which ones they are.""",
-"""So how do we turn that into an RL problem? [pause] Well, each campaign is a finite-horizon, partially observed MDP. The true state, the outcome of every single gene, is hidden. What the agent actually sees is just 32 numbers about the genes we've already tested: how far along we are, how many proxy hits we've been finding, how well our model fits, and what each rule would pick next.
+    """[SHRUTHI] We replayed two published screens in T cells, a type of immune cell. Researchers used CRISPR, a gene-editing tool, to switch off genes and measure changes in two immune signals, interleukin-2 and interferon gamma. As the diagram shows, of 3,000 genes, the 5% with the biggest effects are hits. We start with 32 random tests, then choose 10 more batches of 32.""",
 
-Now, picking 32 genes out of 3,000 directly is way too many choices. So instead, the agent picks one of 8 batch rules: random, UCB at 5 exploration levels, k-means, or a neighbourhood rule. And the reward is simply the new hits it finds, divided by 150, with gamma equal to 1, so the total return is just the recall of the 320 tests it chose. [short pause] And since the true hit cutoff depends on genes we haven't tested, it only feeds the reward, and a non-interference test makes sure it never leaks into what the agent sees.""",
-"""Every one of these rules needs a guess about the untested genes, so let's talk about the predictor. [point at the figure] We train 5 bootstrapped kernel ridge models, with lambda 3,000, on two gene embeddings, one from the STRING protein network and one from GenePT text. Their average gives us a prediction, mu, and their disagreement gives us an uncertainty, sigma.
+    """[SHRUTHI] We only see results for genes we’ve tested. That’s what partially observed means. In terms of observation, action and reward: we see 32 numbers summarizing the campaign so far. We pick 1 of 8 rules for the next batch. Our reward tracks recall, the fraction of the 150 hits we find through those choices.""",
 
-Now, ridge on its own is pretty weak. So we added a simple local correction: look at the 16 most similar genes we've already tested, check how wrong the model was on them, using honest, cross-fitted errors, and shrink that correction when the neighbours are few. [short pause] And that actually helps quite a bit: +2.21 IL-2 hits per campaign, with an interval from 1.15 to 3.24, and +0.77 on a tau screen we never touched during development.""",
-"""Before we compare anything, we wanted to make sure the comparison is fair. So we split the genes once, about 6,900 for training, 3,800 for validation and 4,600 for test, and every setting is tuned on 100 validation campaigns, never on test. All methods are then run on the same 500 test campaigns, so every difference is paired, and our confidence intervals come from a crossed bootstrap over both the campaigns and the training seeds. And, importantly, we decided up front that +1 hit counts as useful, and anything within ±2 hits basically counts as a tie.""",
-"""So, what does RL actually have to beat? [pause] We searched over 18 fixed schedules on validation, and the winner turned out to be surprisingly simple: test 2 random batches first, and then switch to UCB with beta equal to 1. That's basically explore-then-exploit, right out of the bandit lectures.
+    """[SHRUTHI] How does the predictor learn from the genes we’ve tested? The first part is a bootstrap ridge ensemble. STRING tells us how proteins interact. GenePT turns written gene descriptions into numbers. We combine both in 5 kernel ridge models. Lambda, set to 3,000, controls how strongly we limit overfitting. We average the predictions and use their spread to estimate uncertainty.
 
-And it's really strong. [point at the numbers] It finds 38.3 hits, compared to 17.7 for random testing. So that's +20.6 hits, with an interval from 19.8 to 21.4, 2.16x the yield for the same 352 tests, and the cost per hit drops by about 54%. [short pause] So every learned controller has to beat this.""",
-"""Next, we brought in 6 families of methods from the course. Double DQN learns a Q-value for each of the 8 rules, and we trained it with the full state, with only the clock, and with gamma equal to 0, to see where any gain would come from. REINFORCE and A2C learn a policy and a critic directly, and a 16-run pilot picked A2C, which starts from a copy of the schedule, more on that in a second. Then a GRU and a set encoder give the agent memory and a view of individual genes, GAE and PPO add lambda-returns and a clipped trust region, and finally CMA-ES searches the 10-round schedule directly, without gradients.""",
-"""So, that copy is really the key trick here. We first train a clone of the schedule by behaviour cloning. Its first layer only looks at the clock, so it reproduces the schedule exactly in all 10 rounds, and then we let A2C fine-tune it with the full observation. [point at the numbers] Starting from the clone is worth +1.45 hits over starting from scratch. [pause]
+The second part is a hybrid correction. Correcting errors using the 16 most similar tested genes added 2.2 hits on the interleukin-2 screen, labeled IL-2, and 0.8 on a separate screen.""",
 
-And here's what I found really interesting. The full state is worth +1.24 hits, and looking ahead, gamma 1 instead of 0, is worth another +1.24. Without either one, the agent skips the random rounds, goes greedy, and loses about 0.9 hits against the schedule. Basically, exploring early only pays off later, and the agent can only see that if it's looking ahead. [short pause] And our primary result, A2C from the clone, ends up at +0.37 hits over the schedule.""",
-"""So how did training actually go? [point at the panels] Each line is the mean over seeds, and the band is the best and worst seed. DQN improves as its exploration decays, and then it levels off after about 2,000 episodes, with the clock-only version ending lowest. The clone-start A2C begins about a full hit above the scratch version, and scratch never really catches up. The memory and TC4 learners basically overlap, and CMA-ES shows no real upward trend, since its noise is as big as the differences between schedules. And if you look at the last panel, one-step A2C gets more decisive over time, while GAE and PPO actually get more random, which delays their switch to UCB.""",
-"""Alright, so here's the main result, with all 17 variants on one scale. [pause] Each line is one method minus the schedule, in final hits per campaign, with its 95% interval. Our main test, the gold line, is A2C from the clone: +0.37 hits, with an interval from -0.40 to +1.11, so a 2-hit gain is ruled out. And every single learned controller, DQN, PPO, CMA-ES, all of them, lands inside that ±2 hit band, while the single fixed rules and the rule bandit actually fall below the schedule, and random is about 20 hits below, off the scale. [pause]
+    """[SHRUTHI] To test that fairly, we split the genes once. Across the three gene groups, we used 6,900 for training, 3,833 for validation, and 4,600 for testing.
 
-So, RL matched the baseline, but it didn't beat it.""",
-"""That said, there's one place where RL did help, and that's timing. [point at the curve] A2C learned to switch to UCB earlier: by round 2, it keeps the random batch in only 19% of campaigns. So after 96 tests, it's already found 8.1 hits, versus 4.8 for the schedule, a lead of +3.36. The area under the discovery curve goes up by 0.009, with an interval from 0.006 to 0.012. And by the end, the two curves meet. So the lab gets good candidates sooner, but it doesn't need fewer tests.""",
-"""We also asked, okay, what if we just give the agent more information? [point at the architectures] We grew it from about 6,800 to 61,000 parameters, first with a GRU over the campaign history, and then with a set encoder over the measured genes and the current proposals. And, honestly, it didn't help. History cost 0.70 hits, the gene-level input changed things by -0.69, which is inconclusive, and all 3 set-encoder seeds collapsed to the greedy rule.""",
-"""So, putting it all together, what made a learner work here? [point at the top right] The best ones share four things. They start from the clone, worth +1.45 hits. They see the full state, and they value the future, each worth about +1.24. And they make small, low-noise, one-step updates: lambda-returns lowered earlier discovery by 0.006, PPO's clipping by 0.009, and the GRU cost 0.70 hits. [short pause] So, if you take away the future or the state, the policy goes greedy. And if you add noise, conservatism or extra capacity, it just drifts back toward the schedule.""",
-"""So why only a tie? [pause] We ran a learnability probe, about 3,360 replays on training campaigns, and it turns out that what the agent can actually see only predicts about +0.52 hits of difference between the rules. If it could peek at the hidden outcomes, it would gain +6.37. So most of the value depends on information the lab just doesn't have yet.
+We tuned on 100 validation campaigns. Then, for paired evaluation: for the main comparison, we drew 500 pools of 3,000 genes each from those 4,600. Each method faced the same pools and starting batches. We resampled pools and training runs 4,000 times to estimate uncertainty. [Pause] With that setup, Dhanush will walk you through the methods and what we found.""",
 
-[point at the two columns] So, what we can claim: bandit exploration gives 2.16x the yield, the predictor adds 2 to 3 hits, and RL reproduces the schedule and finds hits earlier. What we can't claim is a final-hit gain from any RL method, or any benefit from history or gene-level input, at least with this action set and observation.""",
-"""So, to wrap up. [pause] Simple bandit exploration does the heavy lifting: 2 random rounds, then UCB, gives 2.16x the hits of random testing for the same budget. Our predictor's local correction adds +2.2 hits on IL-2 and +0.8 on a held-out screen. And deep RL, across 6 course families, matched that baseline and found hits earlier, but it didn't add hits by the end. Next, we'd love to try gene-level actions, a richer state, and ideally a real, prospective lab campaign. [smile] Thanks for watching!""",
+    """[DHANUSH] Thanks, Shruthi. So, which fixed schedule came out on top? Two random rounds, then the upper confidence bound rule, or UCB. It favors large predicted effects and gives uncertain candidates a bonus. Looking at the totals, we went from 17.7 hits with random testing to 38.3 with the schedule, cutting testing cost per hit by 54%.""",
+
+    """[DHANUSH] How did we adapt 6 families of methods? Starting with the first two, Double DQN uses a deep Q-network to estimate each rule’s future reward. Our 16-run pilot favored Advantage Actor-Critic, or A2C. The actor picks a rule, and the critic helps judge that choice.""",
+
+    """[DHANUSH] We taught A2C to copy the schedule. As the pipeline diagram shows, it reproduced all 10 rounds using the clock alone. Then we unlocked the other 30 inputs. That gave us 1.45 more hits than training from scratch. When did that advantage appear?""",
+
+    """[DHANUSH] The learning curves show it immediately. In panel b, A2C: start, state and return, the clone-start curve begins about 1 hit above the scratch start. The bands show variation across runs. In panel a, Double DQN improves, then levels off around 2,000 episodes.
+
+In panels c and d, memory and gene input, and the TC4 learners, the training curves overlap. In panel e, CMA-ES schedule search shows no clear upward trend. And in panel f, policy entropy during training: entropy measures how random the choices are. For PPO, a method that limits policy changes, entropy rises to 1.3. A2C becomes more decisive, dropping toward 0.4.""",
+
+    """[DHANUSH] Did that translate into more hits? This forest plot shows every variant's final hits against the schedule. Across these 17 variants, 0 means matching the schedule. The first gold line, A2C, finished 0.37 hits ahead. Its 95% confidence interval runs from −0.40 to +1.11, entirely inside our 2-hit margin. [Pause] That’s a practical tie.""",
+
+    """[DHANUSH] The discovery curves show where A2C helped. After 96 tests, A2C had found 8.1 hits versus 4.8. It switched to UCB sooner. By round 2, only 19% of campaigns still chose random testing. But by the right-hand end of the curves, that early lead nearly disappears.""",
+
+    """[DHANUSH] Could more information preserve that lead? Going from C1, the summary network, to C2 and C3: adding memory cost 0.70 hits. Adding individual gene inputs cost another 0.69 on average, though that interval crosses 0. All 3 runs ended up choosing whichever genes looked best immediately.""",
+
+    """[DHANUSH] So, looking across all the methods, what actually made a learner work? This plot shows final hits against earlier discovery. Further right means earlier discovery, and higher means more final hits. The upper right is where the A2C clones cluster.
+
+In the comparisons on the right, copying the schedule helped by 1.45 hits. In separate comparisons, seeing the full state and valuing future rewards each helped by 1.24. GAE combines feedback across several rounds. Compared with one-step updates, GAE and PPO reduced the area under the discovery curve by 0.006 and 0.009. Both found hits later. [Pause] Shruthi will take us through why RL tied, and what it means.""",
+
+    """[SHRUTHI] Thanks, Dhanush. So, why was the schedule so hard to beat? Compare the observable and the privileged numbers. Across 3,360 replays, the agent could predict only half a hit of difference between rules. Seeing hidden outcomes could have yielded 6.37 hits. [Pause] Most of that information was out of reach.""",
+
+    """[SHRUTHI] The fixed schedule more than doubled the yield of random testing. A2C matched that yield and found hits earlier. Could labs start follow-up work sooner? Thank you.""",
 ] + SCRIPT_FULL[15:]
+
+# Optional presenter references. Excluded from spoken timings.
+GLOSSARY = {
+    1: "RL = reinforcement learning. A learner improves its choices using feedback.",
+    2: "CRISPR = clustered regularly interspaced short palindromic repeats. Here it refers to the gene-editing tool. IL-2 = interleukin-2. IFN-γ = interferon gamma. Both are signals immune cells use to communicate.",
+    3: "MDP = Markov decision process, a model of sequential choices. UCB = upper confidence bound. μ is the predicted effect, σ is uncertainty and β weights the uncertainty bonus. γ controls the weight of future rewards.",
+    4: "STRING is a database of protein associations. GenePT represents gene descriptions as numbers. An embedding is a numerical description. CI = confidence interval, a range of plausible values for an estimate.",
+    5: "TC1–TC4 label four experimental stages. A bootstrap estimates uncertainty by repeatedly resampling the data.",
+    6: "UCB = upper confidence bound. An assay here is one gene test.",
+    7: "DQN = deep Q-network. A2C = Advantage Actor-Critic. TD = temporal difference, learning from successive predictions. GRU = gated recurrent unit, a network with memory. GAE = generalized advantage estimation. PPO = proximal policy optimization. CMA-ES = covariance matrix adaptation evolution strategy, a way to search directly for schedules. REINFORCE learns from the rewards following a choice.",
+    9: "PPO = proximal policy optimization. Entropy measures randomness in the choices. A seed sets the randomness for one training run.",
+    12: "MLP = multilayer perceptron, a feedforward network. GRU = gated recurrent unit, which keeps a memory of earlier batches.",
+    13: "AUC = area under the discovery curve. Earlier hits increase this area. GAE = generalized advantage estimation. PPO = proximal policy optimization.",
+    17: "kNN = k-nearest neighbors. lr = learning rate, the size of a training update. β weights uncertainty in UCB.",
+    18: "AUC = area under the discovery curve. CI = confidence interval. TC4 is the fourth experiment stage.",
+    19: "DP = dynamic programming. TD = temporal difference. TRPO = trust region policy optimization. DAgger = dataset aggregation, an imitation learning method.",
+}

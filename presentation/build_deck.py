@@ -206,7 +206,7 @@ S.append(("Protocol", "cream", """
     <ul class="dash">
       <li>Genes split once: 6,900 train &middot; 3,833 validation &middot; 4,600 test.</li>
       <li>Every hyperparameter and baseline chosen on <em>100 validation campaigns</em>, never on test.</li>
-      <li>All methods run on the same 500 IL-2 test pools, with shared random draws per pool and round.</li>
+      <li>TC1: 200 pools per readout. TC2&ndash;TC4: 500 shared IL-2 pools, each with 3,000 genes drawn from the 4,600 test genes.</li>
       <li>95% CI from a <em>crossed bootstrap</em>: pools resampled jointly, training seeds per method; 4,000 draws.</li>
       <li>Fixed before the pilots: +1 hit is useful, &plusmn;2 hits is practical equivalence.</li>
       <li>Four frozen stages, TC1&ndash;TC4, each with one primary contrast.</li>
@@ -519,12 +519,35 @@ S.append(("Cost scenario", "", """
 
 # ---------------------------------------------------------------------------------------------------------------
 sys.path.insert(0, str(HERE))
-from video_script import SCRIPT, SCRIPT_FULL, WPM  # noqa: E402
+from video_script import SCRIPT, SCRIPT_FULL, WPM, GLOSSARY  # noqa: E402
+
+
+def _int_words(n: int) -> int:
+    """Number of spoken words for a whole number, e.g. 352 -> three hundred fifty-two -> 3."""
+    if n < 100:
+        return 1
+    if n < 1000:
+        return 2 + (n % 100 > 0)
+    return _int_words(n // 1000) + 1 + (_int_words(n % 1000) if n % 1000 else 0)
+
+
+def _num_words(tok: str) -> int:
+    """Spoken words for a numeral token such as 3,360 / 0.37 / -0.40 / +1.11 / 54% / 96."""
+    m = re.search(r"(\d[\d,]*)(?:\.(\d+))?", tok)
+    whole, frac = int(m.group(1).replace(",", "")), m.group(2) or ""
+    w = (0 if whole == 0 and frac else _int_words(whole)) + (1 + len(frac) if frac else 0)
+    return w + bool(re.search(r"[%−+-]", tok))      # "percent", "minus", "plus"
 
 
 def nwords(text: str) -> int:
-    """Spoken words only: delivery cues in [square brackets] are not read aloud."""
-    return len(re.sub(r"\[[^\]]*\]", " ", text).split())
+    """Spoken words only: delivery cues in [square brackets] are not read aloud; numerals count as read aloud."""
+    toks = re.sub(r"\[[^\]]*\]", " ", text).split()
+    return sum(_num_words(t) if re.search(r"\d", t) and not re.search(r"[A-Za-z]", t) else 1 for t in toks)
+
+
+def speaker(text: str) -> str:
+    m = re.match(r"\s*\[(SHRUTHI|DHANUSH)\]", text)
+    return f"{m.group(1).title()} · " if m else ""
 
 assert len(SCRIPT) == len(S), (len(SCRIPT), len(S))
 
@@ -537,18 +560,24 @@ def timed_notes():
     """Speaker notes = the verbatim script, headed by its time slot (main deck) or 'Backup' (appendix)."""
     out, md, t0 = {}, [], 0.0
     md.append("# Learning to Screen: video script\n")
-    md.append(f"Slides 1-{MAIN} form the video; cues in [brackets] are not spoken; "
+    md.append(f"Slides 1-{MAIN} form the video; timings allow {WPM} words per minute with one second per slide change and each [Pause]. Other bracketed cues are silent and overlap speech; "
               "the appendix scripts are for questions.\n")
     for n, ((title, *_), text) in enumerate(zip(S, SCRIPT), 1):
         words = nwords(text)
         if n <= MAIN:
-            t1 = t0 + words / WPM * 60
-            head = f"Slide {n} / {MAIN} · {title}  ·  {words} words"
-            t0 = t1
+            t1 = t0 + words / WPM * 60 + text.count("[Pause]")
+            head = f"{speaker(text)}Slide {n} / {MAIN} · {title}  ·  {words} words"
+            head = f"{mmss(t0)}–{mmss(t1)} · {head}"
+            t0 = t1 + int(n < MAIN)
         else:
             head = f"[Backup]  {title}  ·  {words} words"
         out[str(n)] = head + "\n\n" + text
+        if n in GLOSSARY:
+            out[str(n)] += "\n\nReference only (silent)\n" + GLOSSARY[n]
         md.append(f"## {head}\n\n{text}\n")
+    md.append("## Terminology for questions (not spoken)\n")
+    for slide, entry in GLOSSARY.items():
+        md.append(f"**Slide {slide}** — {entry}\n")
     md.insert(2, f"Spoken words on slides 1-{MAIN}: {sum(nwords(s) for s in SCRIPT[:MAIN])}.\n")
     return out, "\n".join(md), t0
 
@@ -603,7 +632,8 @@ const MAIN={MAIN};
 def main():
     ASSETS.mkdir(exist_ok=True)
     for name, src in FIGS.items():
-        shutil.copyfile(src, ASSETS / name)
+        if src.exists() or not (ASSETS / name).exists():
+            shutil.copyfile(src, ASSETS / name)
     (HERE / "index.html").write_text(build(inline=False))
     (HERE / "Learning_to_Screen.html").write_text(build(inline=True))
     _, md, total = timed_notes()
