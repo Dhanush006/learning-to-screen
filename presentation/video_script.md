@@ -2,7 +2,7 @@
 
 Slides 1-15 form the video; timings allow 145 words per minute with one second per slide change and each [Pause]. Other bracketed cues are silent and overlap speech; the appendix scripts are for questions.
 
-Spoken words on slides 1-15: 1046.
+Spoken words on slides 1-15: 1183.
 
 ## 0:00–0:16 · Shruthi · Slide 1 / 15 · Cover  ·  38 words
 
@@ -32,47 +32,47 @@ We tuned on 100 validation campaigns. Then, for paired evaluation: for the main 
 
 [DHANUSH] Thanks, Shruthi. So, which fixed schedule came out on top? Two random rounds, then the upper confidence bound rule, or UCB. It favors large predicted effects and gives uncertain candidates a bonus. Looking at the totals, we went from 17.7 hits with random testing to 38.3 with the schedule, cutting testing cost per hit by 54%.
 
-## 2:59–3:44 · Dhanush · Slide 7 / 15 · Adapting RL  ·  108 words
+## 2:59–3:51 · Dhanush · Slide 7 / 15 · Adapting RL  ·  125 words
 
 [DHANUSH] How did we adapt 6 families of methods? Starting with the first two, Double DQN uses a deep Q-network to estimate each rule’s future reward, and we trained it with the full state, the clock only, and gamma set to 0. Our 16-run pilot favored Advantage Actor-Critic, or A2C. The actor picks a rule, and the critic helps judge that choice.
 
-Behaviour cloning gives A2C a warm start by copying the schedule first. A GRU adds memory, and a set encoder lets it read individual genes. GAE blends rewards over several rounds, and PPO keeps each update small. And CMA-ES skips gradients, searching directly over the 10-round schedule.
+Behaviour cloning gives A2C a warm start by copying the schedule first. A GRU adds memory, and a set encoder lets it read individual genes. GAE, or generalized advantage estimation, blends rewards over several rounds, and PPO, or proximal policy optimization, keeps each update small. And finally, CMA-ES, or covariance matrix adaptation evolution strategy, skips gradients altogether and searches directly over the 10-round schedule.
 
-## 3:45–4:04 · Dhanush · Slide 8 / 15 · Warm start  ·  46 words
+## 3:52–4:11 · Dhanush · Slide 8 / 15 · Warm start  ·  46 words
 
 [DHANUSH] We taught A2C to copy the schedule. As the pipeline diagram shows, it reproduced all 10 rounds using the clock alone. Then we unlocked the other 30 inputs. That gave us 1.45 more hits than training from scratch. When did that advantage appear?
 
-## 4:05–4:50 · Dhanush · Slide 9 / 15 · Learning curves  ·  109 words
+## 4:12–5:09 · Dhanush · Slide 9 / 15 · Learning curves  ·  137 words
 
-[DHANUSH] The learning curves show it immediately. In panel b, A2C: start, state and return, the clone-start curve begins about 1 hit above the scratch start. The bands show variation across runs. In panel a, Double DQN improves, then levels off around 2,000 episodes.
+[DHANUSH] The learning curves show it immediately. In panel b, which compares how A2C starts, what it sees and how it values the return, the clone-start curve begins about 1 hit above the scratch start, and the bands show how much the runs vary. Over in panel a, Double DQN improves at first and then levels off at around 2,000 episodes.
 
-In panels c and d, memory and gene input, and the TC4 learners, the training curves overlap. In panel e, CMA-ES schedule search shows no clear upward trend. And in panel f, policy entropy during training: entropy measures how random the choices are. For PPO, a method that limits policy changes, entropy rises to 1.3. A2C becomes more decisive, dropping toward 0.4.
+In panels c and d, which cover memory and gene input and then the TC4 learners, the training curves mostly overlap, and in panel e, the CMA-ES schedule search shows no clear upward trend. And in panel f, policy entropy during training, where entropy measures how random the choices are, we see that for PPO, a method that limits policy changes, entropy rises to 1.3, whilst A2C becomes more decisive, dropping towards 0.4.
 
-## 4:51–5:18 · Dhanush · Slide 10 / 15 · Main result  ·  63 words
+## 5:10–5:37 · Dhanush · Slide 10 / 15 · Main result  ·  63 words
 
 [DHANUSH] Did that translate into more hits? This forest plot shows every variant's final hits against the schedule. Across these 17 variants, 0 means matching the schedule. The first gold line, A2C, finished 0.37 hits ahead. Its 95% confidence interval runs from −0.40 to +1.11, entirely inside our 2-hit margin. [Pause] That’s a practical tie.
 
-## 5:19–5:40 · Dhanush · Slide 11 / 15 · Earlier discovery  ·  51 words
+## 5:38–6:06 · Dhanush · Slide 11 / 15 · Earlier discovery  ·  68 words
 
-[DHANUSH] The discovery curves show where A2C helped. After 96 tests, A2C had found 8.1 hits versus 4.8. It switched to UCB sooner. By round 2, only 19% of campaigns still chose random testing. But by the right-hand end of the curves, that early lead nearly disappears.
+[DHANUSH] The discovery curves show where A2C helped. After 96 tests, A2C had found 8.1 hits versus 4.8. It switched to UCB sooner. By round 2, only 19% of campaigns still chose random testing. But as we keep screening and work through the rest of our budget, 32 assays per round, the hit counts converge, and that early lead nearly disappears by the end.
 
-## 5:41–6:02 · Dhanush · Slide 12 / 15 · History and gene input  ·  50 words
+## 6:07–6:29 · Dhanush · Slide 12 / 15 · History and gene input  ·  54 words
 
-[DHANUSH] Could more information preserve that lead? Going from C1, the summary network, to C2 and C3: adding memory cost 0.70 hits. Adding individual gene inputs cost another 0.69 on average, though that interval crosses 0. All 3 runs ended up choosing whichever genes looked best immediately.
+[DHANUSH] Could more information preserve that lead? Going from C1, the summary network, to C2 and then C3, we found that adding memory cost 0.70 hits. Adding individual gene inputs cost another 0.69 on average, though that interval crosses 0. All 3 runs ended up choosing whichever genes looked best immediately.
 
-## 6:03–6:53 · Dhanush · Slide 13 / 15 · What worked  ·  120 words
+## 6:30–7:21 · Dhanush · Slide 13 / 15 · What worked  ·  120 words
 
 [DHANUSH] So, looking across all the methods, what actually made a learner work? This plot shows final hits against earlier discovery. Further right means earlier discovery, and higher means more final hits. The upper right is where the A2C clones cluster.
 
 In the comparisons on the right, copying the schedule helped by 1.45 hits. In separate comparisons, seeing the full state and valuing future rewards each helped by 1.24. GAE combines feedback across several rounds. Compared with one-step updates, GAE and PPO reduced the area under the discovery curve by 0.006 and 0.009. Both found hits later. [Pause] Shruthi will take us through why RL tied, and what it means.
 
-## 6:54–7:19 · Shruthi · Slide 14 / 15 · Why RL ties  ·  56 words
+## 7:22–7:46 · Shruthi · Slide 14 / 15 · Why RL ties  ·  56 words
 
 [SHRUTHI] Thanks, Dhanush. So, why was the schedule so hard to beat? Compare the observable and the privileged numbers. Across 3,360 replays, the agent could predict only half a hit of difference between rules. Seeing hidden outcomes could have yielded 6.37 hits. [Pause] Most of that information was out of reach.
 
-## 7:20–7:31 · Shruthi · Slide 15 / 15 · Close  ·  27 words
+## 7:47–8:28 · Shruthi · Slide 15 / 15 · Close  ·  98 words
 
-[SHRUTHI] The fixed schedule more than doubled the yield of random testing. A2C matched that yield and found hits earlier. Could labs start follow-up work sooner? Thank you.
+[SHRUTHI] So, to wrap up. The fixed schedule, two random rounds and then UCB, more than doubled the yield of random testing for the same budget, and our predictor's local correction added another 2 to 3 hits. A2C matched that yield and found hits earlier. For a lab, that means fewer wasted assays and roughly half the cost per hit, and promising candidates showing up after the first few rounds, so validation and follow-up experiments could start while the screen is still running. Next, we would like to test gene-level actions and, ideally, a real lab campaign. Thank you.
 
 ## [Backup]  Appendix  ·  15 words
 
