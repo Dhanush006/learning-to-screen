@@ -56,7 +56,7 @@ One executable runs every step, from data preparation through agent training to 
 | `./pipeline.sh demo` | every stage end to end with small budgets: fixed rules and the bandit schedule, Double DQN (TC1); behaviour clone and A2C (TC2); GRU and set-encoder actors (TC3); GAE, PPO and CMA-ES (TC4); then a paired evaluation on held-out test campaigns. Prints one summary table | laptop CPU, about 5 minutes |
 | `./pipeline.sh cluster tc1` … `tc4` | submits the full-scale Slurm jobs behind every number in the report, with the stage's steps chained by `afterok` dependencies | Slurm cluster with A100 GPUs (we used TAMU Grace; set `REPO` and `L2S_ENV`) |
 | `./pipeline.sh analyze` | rebuilds every result table from `results/` | laptop |
-| `./pipeline.sh figures` / `report` | rebuilds the figures, the report and the contribution PDFs | laptop (`tectonic` for PDFs) |
+| `./pipeline.sh figures` / `report` | rebuilds the figures and the report | laptop (`tectonic` for PDFs) |
 
 The full-scale training takes about 6.2 A100 GPU-hours in total (1.6 h TC1, 1.17 h TC2, 2.23 h TC3, 1.19 h TC4), so
 it runs on the cluster. `demo` runs the same code paths and configurations with small budgets; its numbers check that
@@ -126,13 +126,6 @@ run on CPU works the same way, for example
 
 Every hyperparameter was chosen on validation campaigns drawn from validation genes; every value tried is listed
 in `report/hparams.md`.
-
-The report and the contribution statements are built from source:
-
-```bash
-cd report && tectonic final_report.tex                      # report PDF
-python scripts/make_contributions.py                        # contribution statements (then tectonic each)
-```
 
 ## Repository layout
 
