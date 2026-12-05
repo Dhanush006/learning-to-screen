@@ -79,7 +79,7 @@ from the learned controller.
 % =====================================================================================================
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.70\textwidth]{figures/ai/fig0_problem.png}
+  \includegraphics[width=0.70\textwidth]{figures/schematics/fig0_problem.png}
   \caption{The problem in one picture. Left: a campaign pool of 3{,}000 genes holds about 150 hits that are unknown in
   advance, and the budget covers 352 assays. Right: after one random round, the lab must choose the next 32 genes in
   each of 10 rounds, either with a fixed rule or with an RL policy that adapts to what it has measured.}
@@ -140,7 +140,7 @@ encoder [26]. Table~\ref{tab:course} (Section~\ref{sec:discussion}) maps each le
 % =====================================================================================================
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/ai/fig1_formulation.png}
+  \includegraphics[width=0.92\textwidth]{figures/schematics/fig1_formulation.png}
   \caption{Problem formulation. (a) A budgeted campaign: a 3{,}000-gene pool, a random batch at $t=0$ and ten chosen
   batches of 32. (b) The campaign as a POMDP. (c) The 8 batch-proposal rules. (d) The information boundary between
   policy inputs and evaluator-only quantities.}
@@ -202,7 +202,7 @@ chosen on validation campaigns (Table~\ref{tab:hparams}).
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/ai/fig2_predictor.png}
+  \includegraphics[width=0.92\textwidth]{figures/schematics/fig2_predictor.png}
   \caption{Predictor. Standardised and scaled STRING and GenePT embeddings feed a 5-member bootstrap ridge ensemble.
   The kNN correction of cross-fitted residuals forms the hybrid prediction $\tilde\mu$ that the acquisition rules score.}
   \label{fig:predictor}
@@ -239,7 +239,7 @@ trajectories, so the two backends are never paired in a contrast.
 % =====================================================================================================
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/ai/fig4_tc2_pipeline.png}
+  \includegraphics[width=0.85\textwidth]{figures/schematics/fig4_tc2_pipeline.png}
   \caption{TC2 pipeline. (a) Behaviour cloning of the schedule. (b) A2C fine-tuning with the full observation. (c) The
   three ablations: scratch start, clock-only input and $\gamma = 0$.}
   \label{fig:tc2pipe}
@@ -247,7 +247,7 @@ trajectories, so the two backends are never paired in a contrast.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.95\textwidth]{figures/ai/fig9_tc3_arch.png}
+  \includegraphics[width=0.95\textwidth]{figures/schematics/fig9_tc3_arch.png}
   \caption{TC3 actor architectures. C1: MLP on the 32-d summary. C2: GRU over the summary and the previous action. C3:
   C2 inputs plus a 64-d set embedding of the measured genes and the current proposals. Actor and critic are separate
   networks with the same inputs (\code{l2s/torchsim/hist.py}).}
@@ -295,7 +295,7 @@ with a learned baseline.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.62\textwidth]{figures/ai/fig3_protocol.png}
+  \includegraphics[width=0.62\textwidth]{figures/schematics/fig3_protocol.png}
   \caption{Experimental protocol. (a) Gene split and the two reserved screens. (b) Paired evaluation on shared test
   pools. (c) The crossed bootstrap and the $\pm2$-hit equivalence margin.}
   \label{fig:protocol}

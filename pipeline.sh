@@ -14,7 +14,6 @@
 #   ./pipeline.sh analyze            rebuild every result table from results/ (after the cluster runs)
 #   ./pipeline.sh figures            rebuild the report figures from results/
 #   ./pipeline.sh report             build report/final_report.pdf and the contribution statements (tectonic)
-#   ./pipeline.sh slides             build the HTML presentation and the video script
 #
 # The full-scale runs take several GPU-hours (about 6.2 A100-hours over TC1-TC4) and cannot run as one local job;
 # `demo` runs the same code paths with small budgets, and `cluster` lists the exact commands behind every number.
@@ -139,12 +138,10 @@ report() {
   (cd report/contributions && for f in contribution_*.tex; do tectonic "$f"; done)
 }
 
-slides() { say "slides"; "$PY" presentation/build_deck.py; }
-
 case "${1:-}" in
   setup) setup ;;  data) data ;;  test) test_ ;;  demo) demo ;;
   local) setup; data; test_; demo ;;
   cluster) shift; cluster "$@" ;;
-  analyze) analyze ;;  figures) figures ;;  report) report ;;  slides) slides ;;
-  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  analyze) analyze ;;  figures) figures ;;  report) report ;;
+  *) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
