@@ -8,7 +8,7 @@ Authors: Dhanush Dhana Shekar and Shruthi Venkataraman.
 |---|---|
 | Final report | [`report/final_report.pdf`](report/final_report.pdf) (LaTeX source `report/final_report.tex`) |
 | Individual contribution statements | [`report/contributions/`](report/contributions/) |
-| Video | *URL to be added* |
+| Video | [https://youtu.be/Hp-gNh_h7lA](https://youtu.be/Hp-gNh_h7lA) |
 
 ## What this project does
 
