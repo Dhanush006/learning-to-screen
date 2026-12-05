@@ -134,7 +134,6 @@ figures() { say "figures"; "$PY" scripts/report_figures.py; }
 report() {
   say "report"
   (cd report && tectonic final_report.tex)
-  "$PY" scripts/make_contributions.py
   (cd report/contributions && for f in contribution_*.tex; do tectonic "$f"; done)
 }
 
