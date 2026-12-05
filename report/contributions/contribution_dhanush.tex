@@ -21,16 +21,16 @@
 \maketitle
 
 \section*{Summary}
-We divided the project into 16 work packages. Each package had one lead, who did the work and made its design decisions, and in some cases one supporting author, who took part in the design discussion and reviewed the outputs. I led 10 packages and supported 2; my partner, Shruthi, led the other 6. Table~\ref{tab:summary} lists the split. All results are hits per campaign on held-out test campaigns, with 95\% intervals from the crossed bootstrap, as in the final report. Code: \url{https://github.com/Dhanush006/learning-to-screen}.
+We divided the project into 16 work packages. Each package had one lead, who did the work and made its design decisions, and in some cases one supporting author, who took part in the design discussion and reviewed the outputs. I led 7 packages and supported 5; my partner, Shruthi, led the other 9. Table~\ref{tab:summary} lists the split. All results are hits per campaign on held-out test campaigns, with 95\% intervals from the crossed bootstrap, as in the final report. Code: \url{https://github.com/Dhanush006/learning-to-screen}.
 
 \begin{table}[h]\centering\small
 \begin{tabularx}{\textwidth}{@{}rLll@{}}\toprule
 \# & Work package & My role & Shruthi \\ \midrule
-1 & Problem framing & Lead & Support \\
-2 & Data curation & Lead & --- \\
+1 & Problem framing & Support & Lead \\
+2 & Data curation & Support & Lead \\
 3 & Environment design & Support & Lead \\
 4 & Predictor & Lead & --- \\
-5 & Bandit baselines & Lead & --- \\
+5 & Bandit baselines & Support & Lead \\
 6 & Compute infrastructure & --- & Lead \\
 7 & Value-based RL (TC1) & Lead & --- \\
 8 & Policy gradient and imitation (TC2) & Lead & --- \\
@@ -47,45 +47,39 @@ We divided the project into 16 work packages. Each package had one lead, who did
 
 \section*{What I did}
 
-\subsection*{1. Problem framing}
-I framed the budgeted screen as a finite-horizon POMDP: one episode is one campaign of 352 assays (one random batch of 32, then 10 chosen batches of 32) on a pool of 3{,}000 genes. I chose 8 batch rules as the action, because a per-gene action space has $\binom{3000}{32}$ batches, and the new-hit fraction as the reward ($\gamma = 1$, so the return is recall). I also set the research question (can a state-dependent controller beat the strongest fixed rule?) and split it into the four stages TC1--TC4. This framing is in the proposal, the literature survey and Sections 1--3 of the report. \emph{Files:} \path{project-proposal/}, \path{literature-survey/}.
-
-\subsection*{2. Data curation}
-I built every input of the simulator: the Schmidt et al.\ \ifng{} and \iltwo{} screens (MAGeCK log-fold change, averaged over two donors), the STRING Mashup (799-d) and GenePT (1{,}536-d) embeddings on one common gene set, and one fixed training/validation/test gene split (6{,}900 / 3{,}833 / 4{,}600). I kept the tau and SARS-CoV-2 screens reserved until the frozen TC1 assessment, and I wrote sanity checks (for example, the nearest neighbours of CD3E include CD3G, CD247 and CD3D). \emph{Files:} \path{l2s/data.py}, \path{data/manifests/}.
-
 \subsection*{4. Predictor}
-I built the model that every rule scores: a bootstrap kernel-ridge ensemble (5 members, $\lambda = 3{,}000$) on both embeddings, chosen from 3 feature sets $\times$ 4 penalties on validation. I then added a hybrid correction, $\delta_g = \sum_j w_{gj} r_j / (\sum_j w_{gj} + 2)$, over the 16 most similar measured genes with cross-fitted residuals. With the rule held fixed, the hybrid adds +2.21 [1.15, 3.24] \iltwo{} test hits over ridge, and +0.77 [0.20, 1.35] on the reserved tau screen. \emph{Files:} \path{l2s/surrogate.py}.
-
-\subsection*{5. Bandit baselines}
-I built the strongest fixed baseline. A search over 18 schedules on validation selected two random rounds followed by UCB $\beta = 1$. On 500 \iltwo{} test campaigns it finds 38.32 hits against 17.74 for random selection: +20.58 [19.78, 21.37] hits, or $2.16\times$ the yield, the largest effect in the project. I also tested a Thompson-sampling rule bandit and a probability-of-hit ranking; neither beat the schedule. \emph{Files:} \path{l2s/envs/selection.py}, \path{l2s/policies/}.
+I built the model that every rule scores: a bootstrap kernel-ridge ensemble (5 members, $\lambda = 3{,}000$) on both embeddings, chosen from 3 feature sets $\times$ 4 penalties on validation. I then added a hybrid correction, $\delta_g = \sum_j w_{gj} r_j / (\sum_j w_{gj} + 2)$, over the 16 most similar measured genes with cross-fitted residuals. With the rule held fixed, the hybrid adds +2.21 [1.15, 3.24] \iltwo{} test hits over ridge, and +0.77 [0.20, 1.35] on the reserved tau screen.
 
 \subsection*{7. Value-based RL (TC1)}
-I implemented and tuned Double DQN over the 8 rules (8 optimiser settings on validation, then one pre-declared 4{,}000-episode check), with full-state, clock-only and $\gamma = 0$ variants to isolate any gain. In the frozen assessment, DQN minus schedule was +0.39 [$-1.08$, 1.80] \iltwo{} hits and $-0.04$ [$-0.89$, 0.87] \ifng{} hits; no variant beat the schedule on any of the four screens. \emph{Files:} \path{l2s/torchsim/vec.py}, \path{scripts/tc1_final_analysis.py}.
+I implemented and tuned Double DQN over the 8 rules (8 optimiser settings on validation, then one pre-declared 4{,}000-episode check), with full-state, clock-only and $\gamma = 0$ variants to isolate any gain. In the frozen assessment, DQN minus schedule was +0.39 [$-1.08$, 1.80] \iltwo{} hits and $-0.04$ [$-0.89$, 0.87] \ifng{} hits; no variant beat the schedule on any of the four screens.
 
 \subsection*{8. Policy gradient and imitation (TC2)}
-I ran a 16-run pilot of REINFORCE and A2C, which selected A2C. I then built the warm start: a behaviour clone of the schedule whose greedy action reproduces it exactly, followed by A2C fine-tuning on the full observation. The primary result is +0.37 [$-0.40$, 1.11] hits over the schedule, so a gain of 2 hits is excluded. My ablations showed that clock-only and $\gamma = 0$ A2C turn greedy and lose about 0.9 hits. A2C finds hits earlier (8.12 against 4.76 after 96 assays; AUC +0.0090 [0.0060, 0.0120]). \emph{Files:} \path{l2s/torchsim/pg.py}, \path{scripts/tc2_analysis.py}.
+I ran a 16-run pilot of REINFORCE and A2C, which selected A2C. I then built the warm start: a behaviour clone of the schedule whose greedy action reproduces it exactly, followed by A2C fine-tuning on the full observation. The primary result is +0.37 [$-0.40$, 1.11] hits over the schedule, so a gain of 2 hits is excluded. My ablations showed that clock-only and $\gamma = 0$ A2C turn greedy and lose about 0.9 hits. A2C finds hits earlier (8.12 against 4.76 after 96 assays; AUC +0.0090 [0.0060, 0.0120]).
 
 \subsection*{9. History and gene-level input (TC3)}
-I tested whether a richer actor helps: a GRU over the campaign history and a permutation-invariant set encoder over measured genes and current proposals, all started from the clone. History cost $-0.70$ [$-1.36$, $-0.04$] hits and gene input gave $-0.69$ [$-1.58$, 0.18]; all three set-encoder runs collapsed to the greedy rule. My learnability probe explains why: observable features predict only +0.52 hits between rules, against +6.37 for a privileged choice. \emph{Files:} \path{l2s/torchsim/hist.py}, \path{scripts/tc3_learnability.py}.
+I tested whether a richer actor helps: a GRU over the campaign history and a permutation-invariant set encoder over measured genes and current proposals, all started from the clone. History cost $-0.70$ [$-1.36$, $-0.04$] hits and gene input gave $-0.69$ [$-1.58$, 0.18]; all three set-encoder runs collapsed to the greedy rule. My learnability probe explains why: observable features predict only +0.52 hits between rules, against +6.37 for a privileged choice.
 
 \subsection*{10. Course-method extension (TC4)}
-I added three more course methods under one frozen claim rule: A2C with GAE($\lambda$), PPO, and CMA-ES over an open-loop schedule, with tests that GAE with $\lambda = 0$ equals one-step A2C and PPO with one epoch equals GAE. All seven intervals lie inside $\pm 2$ hits (GAE $-0.39$, PPO $-0.60$ against one-step A2C; CMA-ES $-0.19$ against the schedule), and one-step A2C replicated TC2 (+0.53 hits). \emph{Files:} \path{l2s/torchsim/pg_ext.py}, \path{l2s/torchsim/cmaes_sched.py}.
+I added three more course methods under one frozen claim rule: A2C with GAE($\lambda$), PPO, and CMA-ES over an open-loop schedule, with tests that GAE with $\lambda = 0$ equals one-step A2C and PPO with one epoch equals GAE. All seven intervals lie inside $\pm 2$ hits (GAE $-0.39$, PPO $-0.60$ against one-step A2C; CMA-ES $-0.19$ against the schedule), and one-step A2C replicated TC2 (+0.53 hits).
 
 \subsection*{13. Practical analysis}
-I translated the results into cost and time for a laboratory. Guided selection lowers the cost per expected hit by 53.7\%. At a hypothetical \$50 per assay, the RL controller could cost at most \$168.84 per campaign at the observed gain before it costs more per hit than the schedule. Earlier discovery saves calendar time only if follow-up work starts before the screen ends. \emph{Files:} \path{scripts/practical_gain.py}.
+I translated the results into cost and time for a laboratory. Guided selection lowers the cost per expected hit by 53.7\%. At a hypothetical \$50 per assay, the RL controller could cost at most \$168.84 per campaign at the observed gain before it costs more per hit than the schedule. Earlier discovery saves calendar time only if follow-up work starts before the screen ends.
 
 \subsection*{16. Release}
-I made the work reproducible and public: a README with installation, data download, the 118-test suite and the commands that rebuild every table and figure, and the public GitHub repository. \emph{Files:} \path{README.md}.
+I made the work reproducible and public: a README with installation, data download, the 118-test suite and the commands that rebuild every table and figure, and the public GitHub repository.
 
 \section*{Where I supported Shruthi}
 For these packages I took part in the design discussion and reviewed the outputs; Shruthi did the work.
 \begin{itemize}
+  \item \textbf{1. Problem framing.}
+  \item \textbf{2. Data curation.}
   \item \textbf{3. Environment design.}
+  \item \textbf{5. Bandit baselines.}
   \item \textbf{14. Writing.}
 \end{itemize}
 
 \section*{What Shruthi did}
-Shruthi led Environment design (3), Compute infrastructure (6), Evaluation design (11), Audit and review (12), Writing (14), and Video (15). Details are in Shruthi's statement.
+Shruthi led Problem framing (1), Data curation (2), Environment design (3), Bandit baselines (5), Compute infrastructure (6), Evaluation design (11), Audit and review (12), Writing (14), and Video (15). Details are in Shruthi's statement.
 
 \vspace{1em}\noindent\rule{0.4\textwidth}{0.4pt}\\
 Dhanush Dhana Shekar (UIN 937005904)

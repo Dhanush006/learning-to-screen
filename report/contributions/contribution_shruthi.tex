@@ -21,16 +21,16 @@
 \maketitle
 
 \section*{Summary}
-We divided the project into 16 work packages. Each package had one lead, who did the work and made its design decisions, and in some cases one supporting author, who took part in the design discussion and reviewed the outputs. I led 6 packages and supported 2; my partner, Dhanush, led the other 10. Table~\ref{tab:summary} lists the split. All results are hits per campaign on held-out test campaigns, with 95\% intervals from the crossed bootstrap, as in the final report. Code: \url{https://github.com/Dhanush006/learning-to-screen}.
+We divided the project into 16 work packages. Each package had one lead, who did the work and made its design decisions, and in some cases one supporting author, who took part in the design discussion and reviewed the outputs. I led 9 packages and supported 1; my partner, Dhanush, led the other 7. Table~\ref{tab:summary} lists the split. All results are hits per campaign on held-out test campaigns, with 95\% intervals from the crossed bootstrap, as in the final report. Code: \url{https://github.com/Dhanush006/learning-to-screen}.
 
 \begin{table}[h]\centering\small
 \begin{tabularx}{\textwidth}{@{}rLll@{}}\toprule
 \# & Work package & My role & Dhanush \\ \midrule
-1 & Problem framing & Support & Lead \\
-2 & Data curation & --- & Lead \\
+1 & Problem framing & Lead & Support \\
+2 & Data curation & Lead & Support \\
 3 & Environment design & Lead & Support \\
 4 & Predictor & --- & Lead \\
-5 & Bandit baselines & --- & Lead \\
+5 & Bandit baselines & Lead & Support \\
 6 & Compute infrastructure & Lead & --- \\
 7 & Value-based RL (TC1) & --- & Lead \\
 8 & Policy gradient and imitation (TC2) & --- & Lead \\
@@ -47,33 +47,41 @@ We divided the project into 16 work packages. Each package had one lead, who did
 
 \section*{What I did}
 
+\subsection*{1. Problem framing}
+I framed the budgeted screen as a finite-horizon POMDP: one episode is one campaign of 352 assays (one random batch of 32, then 10 chosen batches of 32) on a pool of 3{,}000 genes. I chose 8 batch rules as the action, because a per-gene action space has $\binom{3000}{32}$ batches, and the new-hit fraction as the reward ($\gamma = 1$, so the return is recall). I also set the research question (can a state-dependent controller beat the strongest fixed rule?) and split it into the four stages TC1--TC4. This framing is in the proposal, the literature survey and Sections 1--3 of the report.
+
+\subsection*{2. Data curation}
+I built every input of the simulator: the Schmidt et al.\ \ifng{} and \iltwo{} screens (MAGeCK log-fold change, averaged over two donors), the STRING Mashup (799-d) and GenePT (1{,}536-d) embeddings on one common gene set, and one fixed training/validation/test gene split (6{,}900 / 3{,}833 / 4{,}600). I kept the tau and SARS-CoV-2 screens reserved until the frozen TC1 assessment, and I wrote sanity checks (for example, the nearest neighbours of CD3E include CD3G, CD247 and CD3D).
+
 \subsection*{3. Environment design}
-I designed what the controller can do and see. The 8 rules are random, UCB $|\tilde\mu| + \beta\sigma$ with $\beta \in \{0, 0.5, 1, 2, 4\}$, k-means diversity and local16. The observation has 32 numbers computed only from measured genes. I seeded per-round randomness by (pool, round), so methods on the same pool are strictly paired. When an earlier observation turned out to expose unmeasured outcomes, I repaired it and added non-interference tests plus a negative-control test that the old observation fails. \emph{Files:} \path{l2s/envs/}, \path{tests/test_tc1.py}.
+I designed what the controller can do and see. The 8 rules are random, UCB $|\tilde\mu| + \beta\sigma$ with $\beta \in \{0, 0.5, 1, 2, 4\}$, k-means diversity and local16. The observation has 32 numbers computed only from measured genes. I seeded per-round randomness by (pool, round), so methods on the same pool are strictly paired. When an earlier observation turned out to expose unmeasured outcomes, I repaired it and added non-interference tests plus a negative-control test that the old observation fails.
+
+\subsection*{5. Bandit baselines}
+I built the strongest fixed baseline. A search over 18 schedules on validation selected two random rounds followed by UCB $\beta = 1$. On 500 \iltwo{} test campaigns it finds 38.32 hits against 17.74 for random selection: +20.58 [19.78, 21.37] hits, or $2.16\times$ the yield, the largest effect in the project. I also tested a Thompson-sampling rule bandit and a probability-of-hit ranking; neither beat the schedule.
 
 \subsection*{6. Compute infrastructure}
-I made the experiments fast enough to run at scale. I wrote a batched PyTorch simulator that runs many campaigns in parallel on one A100 GPU, checked it against the NumPy reference (37.49 against 37.46 hits on 100 pools), and ran every stage as Slurm job arrays on the Grace cluster with compute caps declared in advance. The ledgers record about 6.2 GPU hours over TC1--TC4. \emph{Files:} \path{l2s/torchsim/}, \path{slurm/}.
+I made the experiments fast enough to run at scale. I wrote a batched PyTorch simulator that runs many campaigns in parallel on one A100 GPU, checked it against the NumPy reference (37.49 against 37.46 hits on 100 pools), and ran every stage as Slurm job arrays on the Grace cluster with compute caps declared in advance. The ledgers record about 6.2 GPU hours over TC1--TC4.
 
 \subsection*{11. Evaluation design}
-I defined how every claim is tested. Every tuned value is chosen on 100 validation campaigns, never on test. All methods run on the same paired test pools, and each 95\% interval comes from a crossed bootstrap (4{,}000 draws over pools and training seeds). I fixed the thresholds before the pilots (+1 hit as a signal, $\pm 2$ hits as practical equivalence) and one primary contrast per stage, and I kept the hyperparameter record (report Table 2). \emph{Files:} \path{l2s/tc1_stats.py}, \path{report/hparams.md}.
+I defined how every claim is tested. Every tuned value is chosen on 100 validation campaigns, never on test. All methods run on the same paired test pools, and each 95\% interval comes from a crossed bootstrap (4{,}000 draws over pools and training seeds). I fixed the thresholds before the pilots (+1 hit as a signal, $\pm 2$ hits as practical equivalence) and one primary contrast per stage, and I kept the hyperparameter record (report Table 2).
 
 \subsection*{12. Audit and review}
-I checked the integrity of the results. I traced the earlier DQN gains to an observation that leaked unmeasured outcomes and withdrew them, and I corrected several claims (the hindsight ``oracle'' is a reference, not an upper bound; an early feature comparison used different gene sets; a two-readout selection branch required all 30 fixed rules to be re-run). I accepted each stage only after review against its frozen plan. \emph{Files:} \path{report/tc1/decision_log.md}, \path{report/tc2/decision_log.md}.
+I checked the integrity of the results. I traced the earlier DQN gains to an observation that leaked unmeasured outcomes and withdrew them, and I corrected several claims (the hindsight ``oracle'' is a reference, not an upper bound; an early feature comparison used different gene sets; a two-readout selection branch required all 30 fixed rules to be re-run). I accepted each stage only after review against its frozen plan.
 
 \subsection*{14. Writing}
-I wrote the final report: a 15-page two-column paper organised by research question, with every number traced to an accepted result. I produced the result figures from the saved run logs and checked the schematic figures against the code. \emph{Files:} \path{report/final_report.tex}, \path{scripts/report_figures.py}.
+I wrote the final report: a 15-page two-column paper organised by research question, with every number traced to an accepted result. I produced the result figures from the saved run logs and checked the schematic figures against the code.
 
 \subsection*{15. Video}
-I prepared the 5-minute project video: the slides, built from the report figures, and the narration. I present the problem, the formulation, the predictor, the evaluation protocol and the conclusions. \emph{Files:} the video link in the report header.
+I prepared the 5-minute project video: the slides, built from the report figures, and the narration. I present the problem, the formulation, the predictor, the evaluation protocol and the conclusions.
 
 \section*{Where I supported Dhanush}
 For these packages I took part in the design discussion and reviewed the outputs; Dhanush did the work.
 \begin{itemize}
-  \item \textbf{1. Problem framing.}
   \item \textbf{9. History and gene-level input (TC3).}
 \end{itemize}
 
 \section*{What Dhanush did}
-Dhanush led Problem framing (1), Data curation (2), Predictor (4), Bandit baselines (5), Value-based RL (TC1) (7), Policy gradient and imitation (TC2) (8), History and gene-level input (TC3) (9), Course-method extension (TC4) (10), Practical analysis (13), and Release (16). Details are in Dhanush's statement.
+Dhanush led Predictor (4), Value-based RL (TC1) (7), Policy gradient and imitation (TC2) (8), History and gene-level input (TC3) (9), Course-method extension (TC4) (10), Practical analysis (13), and Release (16). Details are in Dhanush's statement.
 
 \vspace{1em}\noindent\rule{0.4\textwidth}{0.4pt}\\
 Shruthi Venkataraman (UIN 137007875)
